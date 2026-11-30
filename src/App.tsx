@@ -1,12 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
   Languages, Moon, Sun
 } from "lucide-react";
-import { isSupabaseConfigured } from "./lib/supabase";
+import { supabase } from "./lib/supabase";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
+type BackendStatus = "checking" | "connected" | "error" | "not-configured";
+
 const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "home", label: "Overview", icon: BookOpen },
   { id: "learn", label: "Learning areas", icon: GraduationCap },
@@ -23,14 +25,47 @@ const areas = [
   { name: "Social Studies", detail: "People, places, citizenship and society", grades: "Grade 6", icon: "🌍" },
   { name: "Agriculture & Nutrition", detail: "Food, farming and healthy living", grades: "Grades 7–9", icon: "🌱" },
 ];
+
 export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [grade, setGrade] = useState("Grade 7");
   const [search, setSearch] = useState("");
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState(false);
-  const filtered = useMemo(() => areas.filter(a => a.name.toLowerCase().includes(search.toLowerCase())), [search]);
+  const [backendStatus, setBackendStatus] = useState<BackendStatus>("checking");
+
+  useEffect(() => {
+    if (!supabase) {
+      setBackendStatus("not-configured");
+      return;
+    }
+
+    let isMounted = true;
+
+    const checkDatabase = async () => {
+      const { error } = await supabase
+        .from("learning_areas")
+        .select("*")
+        .limit(1);
+
+      if (isMounted) {
+        setBackendStatus(error ? "error" : "connected");
+      }
+    };
+
+    void checkDatabase();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const filtered = useMemo(
+    () => areas.filter(a => a.name.toLowerCase().includes(search.toLowerCase())),
+    [search]
+  );
   const title = nav.find(n => n.id === page)?.label ?? "Overview";
+
   return <div className={dark ? "app dark" : "app"}>
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
@@ -50,7 +85,7 @@ export default function App() {
         {page==="learn"&&<><div className="page-intro"><span className="eyebrow">EXPLORE THE CURRICULUM</span><h2>Learning areas for {grade}</h2><p>Choose a learning area to explore notes, examples and revision resources.</p></div><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learning areas..."/></div><div className="area-grid">{filtered.map(a=><button className="area-card" key={a.name}><span className="area-emoji">{a.icon}</span><span className="area-grade">{a.grades}</span><strong>{a.name}</strong><p>{a.detail}</p><span className="area-link">Explore topics <ChevronRight size={15}/></span></button>)}</div></>}
         {page!=="home"&&page!=="learn"&&<div className="empty-state"><div className="empty-icon">{page==="practice"?<ClipboardCheck size={32}/>:page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="practice"?"Ready to test what you know?":page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="practice"?"Subject assessments will help you practise questions across topics, get instant explanations and track your improvement.":page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
       </div>
-      <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={isSupabaseConfigured?"connection online":"connection"}>{isSupabaseConfigured?"Backend configured":"Preview mode"}</span></footer>
+      <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
   </div>;
 }
