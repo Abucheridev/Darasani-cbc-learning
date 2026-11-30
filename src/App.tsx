@@ -35,7 +35,8 @@ export default function App() {
   const [backendStatus, setBackendStatus] = useState<BackendStatus>("checking");
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setBackendStatus("not-configured");
       return;
     }
@@ -43,7 +44,7 @@ export default function App() {
     let isMounted = true;
 
     const checkDatabase = async () => {
-      const { error } = await supabase
+      const { error } = await client
         .from("learning_areas")
         .select("*")
         .limit(1);
