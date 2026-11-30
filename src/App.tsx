@@ -78,9 +78,29 @@ export default function App() {
   const filtered = useMemo(
     () => learningAreas.filter(area => {
       const name = String(area.name ?? area.title ?? area.learning_area ?? "");
-      return name.toLowerCase().includes(search.toLowerCase());
+      const detail = String(area.description ?? area.detail ?? "");
+      const gradeFields = [
+        area.grade, area.grade_level, area.grades, area.grade_range,
+        area.applicable_grades, area.grade_levels,
+      ].filter(value => value !== null && value !== undefined && value !== "");
+      const selectedGrade = Number(grade.match(/\\d+/)?.[0]);
+      const supportsGrade = (value: unknown): boolean => {
+        if (Array.isArray(value)) return value.some(supportsGrade);
+        if (typeof value === "number") return value === selectedGrade;
+        if (typeof value !== "string") return false;
+        const numbers = value.match(/\\d+/g)?.map(Number) ?? [];
+        if (numbers.length === 0) return true;
+        if (/[-–—]|\\bto\\b/i.test(value) && numbers.length >= 2) {
+          return selectedGrade >= Math.min(numbers[0], numbers[1]) &&
+            selectedGrade <= Math.max(numbers[0], numbers[1]);
+        }
+        return numbers.includes(selectedGrade);
+      };
+      const gradeMatches = gradeFields.length === 0 || gradeFields.some(supportsGrade);
+      const searchMatches = `${name} ${detail}`.toLowerCase().includes(search.trim().toLowerCase());
+      return gradeMatches && searchMatches;
     }),
-    [learningAreas, search]
+    [learningAreas, search, grade]
   );
   const title = nav.find(n => n.id === page)?.label ?? "Overview";
 
@@ -107,7 +127,7 @@ export default function App() {
           {filtered.map((area, index) => {
             const name = String(area.name ?? area.title ?? area.learning_area ?? "Learning area");
             const detail = String(area.description ?? area.detail ?? "Explore learning resources for this area.");
-            const gradeLabel = String(area.grade ?? area.grade_level ?? area.grades ?? "CBC");
+            const gradeLabel = String(area.grade ?? area.grade_level ?? area.grades ?? area.grade_range ?? "All grades");
             const icons = ["➗", "📖", "🗣️", "🔬", "🌍", "🌱"];
             return <button className="area-card" key={String(area.id ?? name + index)}>
               <span className="area-emoji">{icons[index % icons.length]}</span>
