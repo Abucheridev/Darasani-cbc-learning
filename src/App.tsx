@@ -36,17 +36,18 @@ export default function App() {
 
   useEffect(() => {
     const client = supabase;
-    if (!client) {
+
+    if (client === null) {
       setBackendStatus("not-configured");
       return;
     }
 
     let isMounted = true;
 
-    const checkDatabase = async () => {
-      const { error } = await client
+    const checkDatabase = async (db: NonNullable<typeof supabase>) => {
+      const { error } = await db
         .from("learning_areas")
-        .select("*")
+        .select("id")
         .limit(1);
 
       if (isMounted) {
@@ -54,7 +55,7 @@ export default function App() {
       }
     };
 
-    void checkDatabase();
+    void checkDatabase(client);
 
     return () => {
       isMounted = false;
