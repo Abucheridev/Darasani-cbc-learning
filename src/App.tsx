@@ -29,6 +29,11 @@ export default function App() {
   const [learningAreas, setLearningAreas] = useState<Record<string, unknown>[]>([]);
   const [areasLoading, setAreasLoading] = useState(false);
   const [areasError, setAreasError] = useState<string | null>(null);
+  const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+  const [selectedAreaName, setSelectedAreaName] = useState("");
+  const [topics, setTopics] = useState<Record<string, unknown>[]>([]);
+  const [topicsLoading, setTopicsLoading] = useState(false);
+  const [topicsError, setTopicsError] = useState<string | null>(null);
 
   useEffect(() => {
     const client = supabase;
@@ -67,6 +72,45 @@ export default function App() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedAreaId) {
+      setTopics([]);
+      setTopicsError(null);
+      return;
+    }
+
+    const client = supabase;
+    if (!client) {
+      setTopicsError("The database is not configured.");
+      return;
+    }
+
+    let isMounted = true;
+    const loadTopics = async () => {
+      setTopicsLoading(true);
+      setTopicsError(null);
+      const { data, error } = await client
+        .from("topics")
+        .select("*")
+        .eq("learning_area_id", selectedAreaId)
+        .order("title", { ascending: true });
+
+      if (!isMounted) return;
+      if (error) {
+        setTopicsError(error.message);
+        setTopics([]);
+      } else {
+        setTopics((data ?? []) as Record<string, unknown>[]);
+      }
+      setTopicsLoading(false);
+    };
+
+    void loadTopics();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedAreaId]);
 
   const filtered = useMemo(
     () => learningAreas.filter(area => {
@@ -113,7 +157,34 @@ export default function App() {
           <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
           <div className="quick-grid"><button className="quick-card" onClick={()=>setPage("learn")}><div className="quick-icon green"><BookMarked/></div><strong>Explore lessons</strong><span>Notes and examples for your grade</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("practice")}><div className="quick-icon orange"><ClipboardCheck/></div><strong>Test your knowledge</strong><span>Practise with subject assessments</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("tutor")}><div className="quick-icon purple"><Brain/></div><strong>Ask the AI tutor</strong><span>Get concepts explained simply</span><ChevronRight className="quick-arrow"/></button></div>
           <div className="section-heading"><div><span className="eyebrow">BUILT FOR CBC</span><h2>Learn at your own pace</h2></div></div><div className="feature-strip"><div><CalendarDays/><strong>Learn every day</strong><span>Build a steady study habit</span></div><div><Target/><strong>Know your progress</strong><span>See where you're improving</span></div><div><Languages/><strong>English & Kiswahili</strong><span>Learn in your preferred language</span></div></div></>}
-        {page==="learn"&&<><div className="page-intro"><span className="eyebrow">EXPLORE THE CURRICULUM</span><h2>Learning areas for {grade}</h2><p>Choose a learning area to explore notes, examples and revision resources.</p></div><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learning areas..."/></div><div className="area-grid">
+        {page==="learn"&&<>{selectedAreaId ? <>
+          <div className="page-intro">
+            <button className="text-button" onClick={() => setSelectedAreaId(null)}>← Back to learning areas</button>
+            <span className="eyebrow">TOPICS</span>
+            <h2>{selectedAreaName}</h2>
+            <p>Topics available for {grade}.</p>
+          </div>
+          {topicsLoading && <p>Loading topics…</p>}
+          {topicsError && <p role="alert">Could not load topics: {topicsError}</p>}
+          {!topicsLoading && !topicsError && topics.length === 0 && <div className="empty-state">
+            <div className="empty-icon"><BookOpen size={32}/></div>
+            <h2>No topics added yet</h2>
+            <p>This learning area is connected to Darasani, but its topics have not been added to the database yet.</p>
+          </div>}
+          <div className="area-grid">
+            {topics.map((topic, index) => {
+              const topicTitle = String(topic.title ?? topic.name ?? "Topic");
+              const detail = String(topic.description ?? topic.summary ?? "");
+              return <button className="area-card" key={String(topic.id ?? topicTitle + index)}>
+                <span className="area-emoji">📘</span>
+                <strong>{topicTitle}</strong>
+                <p>{detail || "Open this topic to explore its learning materials."}</p>
+                <span className="area-link">Explore topic <ChevronRight size={15}/></span>
+              </button>;
+            })}
+          </div>
+        </> : <>
+          <div className="page-intro"><span className="eyebrow">EXPLORE THE CURRICULUM</span><h2>Learning areas for {grade}</h2><p>Choose a learning area to explore notes, examples and revision resources.</p></div><div className="search-box"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search learning areas..."/></div><div className="area-grid">
           {areasLoading && <p>Loading learning areas…</p>}
           {areasError && <p role="alert">Could not load learning areas: {areasError}</p>}
           {!areasLoading && !areasError && filtered.length === 0 && <p>No learning areas have been added yet.</p>}
@@ -122,7 +193,15 @@ export default function App() {
             const detail = String(area.description ?? area.detail ?? "Explore learning resources for this area.");
             const gradeLabel = String(area.grade ?? area.grade_level ?? area.grades ?? area.grade_range ?? "All grades");
             const icons = ["➗", "📖", "🗣️", "🔬", "🌍", "🌱"];
-            return <button className="area-card" key={String(area.id ?? name + index)}>
+            const areaId = area.id == null ? null : String(area.id);
+            return <button className="area-card" key={String(area.id ?? name + index)} onClick={() => {
+              if (!areaId) {
+                setAreasError("This learning area has no database ID, so its topics cannot be loaded.");
+                return;
+              }
+              setSelectedAreaName(name);
+              setSelectedAreaId(areaId);
+            }}>
               <span className="area-emoji">{icons[index % icons.length]}</span>
               <span className="area-grade">{gradeLabel}</span>
               <strong>{name}</strong>
@@ -130,7 +209,7 @@ export default function App() {
               <span className="area-link">Explore topics <ChevronRight size={15}/></span>
             </button>;
           })}
-        </div></>}
+        </div></>}</>}
         {page!=="home"&&page!=="learn"&&<div className="empty-state"><div className="empty-icon">{page==="practice"?<ClipboardCheck size={32}/>:page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="practice"?"Ready to test what you know?":page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="practice"?"Subject assessments will help you practise questions across topics, get instant explanations and track your improvement.":page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
