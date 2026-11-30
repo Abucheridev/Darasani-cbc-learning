@@ -17,14 +17,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "progress", label: "My progress", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
 ];
-const areas = [
-  { name: "Mathematics", detail: "Numbers, measurement, geometry and data", grades: "Grades 6–9", icon: "➗" },
-  { name: "English", detail: "Reading, writing, grammar and communication", grades: "Grades 6–9", icon: "📖" },
-  { name: "Kiswahili", detail: "Lugha, sarufi, kusoma na kuandika", grades: "Grades 6–9", icon: "🗣️" },
-  { name: "Integrated Science", detail: "Scientific skills and everyday discoveries", grades: "Grades 7–9", icon: "🔬" },
-  { name: "Social Studies", detail: "People, places, citizenship and society", grades: "Grade 6", icon: "🌍" },
-  { name: "Agriculture & Nutrition", detail: "Food, farming and healthy living", grades: "Grades 7–9", icon: "🌱" },
-];
+
 
 export default function App() {
   const [page, setPage] = useState<Page>("home");
