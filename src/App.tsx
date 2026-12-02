@@ -21,7 +21,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 
 export default function App() {
   const [page, setPage] = useState<Page>("home");
-  const [grade, setGrade] = useState("Grade 7");
+  const [grade, setGrade] = useState("Grade 6");
   const [search, setSearch] = useState("");
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -120,12 +120,12 @@ export default function App() {
         area.grade, area.grade_level, area.grades, area.grade_range,
         area.applicable_grades, area.grade_levels,
       ].filter(value => value !== null && value !== undefined && value !== "");
-      const selectedGrade = Number(grade.match(/\\d+/)?.[0]);
+      const selectedGrade = Number(grade.match(/\d+/)?.[0]);
       const supportsGrade = (value: unknown): boolean => {
         if (Array.isArray(value)) return value.some(supportsGrade);
         if (typeof value === "number") return value === selectedGrade;
         if (typeof value !== "string") return false;
-        const numbers = value.match(/\\d+/g)?.map(Number) ?? [];
+        const numbers = value.match(/\d+/g)?.map(Number) ?? [];
         if (numbers.length === 0) return true;
         if (/[-–—]|\\bto\\b/i.test(value) && numbers.length >= 2) {
           return selectedGrade >= Math.min(numbers[0], numbers[1]) &&
