@@ -10,7 +10,8 @@ type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 
 type LessonBlock =
-  | { kind: "heading" | "subheading"; text: string }
+  | { kind: "heading"; text: string }
+  | { kind: "subheading"; text: string }
   | { kind: "bullets" | "numbers"; lines: string[] }
   | { kind: "paragraph" | "dialogue"; lines: string[] };
 
