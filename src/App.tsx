@@ -34,6 +34,11 @@ export default function App() {
   const [topics, setTopics] = useState<Record<string, unknown>[]>([]);
   const [topicsLoading, setTopicsLoading] = useState(false);
   const [topicsError, setTopicsError] = useState<string | null>(null);
+  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedTopicName, setSelectedTopicName] = useState("");
+  const [resources, setResources] = useState<Record<string, unknown>[]>([]);
+  const [resourcesLoading, setResourcesLoading] = useState(false);
+  const [resourcesError, setResourcesError] = useState<string | null>(null);
 
   useEffect(() => {
     const client = supabase;
@@ -112,6 +117,46 @@ export default function App() {
     };
   }, [selectedAreaId]);
 
+  useEffect(() => {
+    if (!selectedTopicId) {
+      setResources([]);
+      setResourcesError(null);
+      return;
+    }
+
+    const client = supabase;
+    if (!client) {
+      setResourcesError("The database is not configured.");
+      return;
+    }
+
+    let isMounted = true;
+    const loadResources = async () => {
+      setResourcesLoading(true);
+      setResourcesError(null);
+      const { data, error } = await client
+        .from("learning_resources")
+        .select("id, title, content, resource_type, resource_url, created_at")
+        .eq("topic_id", selectedTopicId)
+        .eq("is_published", true)
+        .order("created_at", { ascending: true });
+
+      if (!isMounted) return;
+      if (error) {
+        setResourcesError(error.message);
+        setResources([]);
+      } else {
+        setResources((data ?? []) as Record<string, unknown>[]);
+      }
+      setResourcesLoading(false);
+    };
+
+    void loadResources();
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedTopicId]);
+
   const filtered = useMemo(
     () => learningAreas.filter(area => {
       const name = String(area.name ?? area.title ?? area.learning_area ?? "");
@@ -157,9 +202,40 @@ export default function App() {
           <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
           <div className="quick-grid"><button className="quick-card" onClick={()=>setPage("learn")}><div className="quick-icon green"><BookMarked/></div><strong>Explore lessons</strong><span>Notes and examples for your grade</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("practice")}><div className="quick-icon orange"><ClipboardCheck/></div><strong>Test your knowledge</strong><span>Practise with subject assessments</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("tutor")}><div className="quick-icon purple"><Brain/></div><strong>Ask the AI tutor</strong><span>Get concepts explained simply</span><ChevronRight className="quick-arrow"/></button></div>
           <div className="section-heading"><div><span className="eyebrow">BUILT FOR CBC</span><h2>Learn at your own pace</h2></div></div><div className="feature-strip"><div><CalendarDays/><strong>Learn every day</strong><span>Build a steady study habit</span></div><div><Target/><strong>Know your progress</strong><span>See where you're improving</span></div><div><Languages/><strong>English & Kiswahili</strong><span>Learn in your preferred language</span></div></div></>}
-        {page==="learn"&&<>{selectedAreaId ? <>
+        {page==="learn"&&<>{selectedTopicId ? <>
           <div className="page-intro">
-            <button className="text-button" onClick={() => setSelectedAreaId(null)}>← Back to learning areas</button>
+            <button className="text-button" onClick={() => setSelectedTopicId(null)}>← Back to topics</button>
+            <span className="eyebrow">{selectedAreaName.toUpperCase()} · LESSONS</span>
+            <h2>{selectedTopicName}</h2>
+            <p>Published learning materials for this topic.</p>
+          </div>
+          {resourcesLoading && <p>Loading lessons…</p>}
+          {resourcesError && <p role="alert">Could not load lessons: {resourcesError}</p>}
+          {!resourcesLoading && !resourcesError && resources.length === 0 && <div className="empty-state">
+            <div className="empty-icon"><BookOpen size={32}/></div>
+            <h2>No lessons published yet</h2>
+            <p>There are no published lesson notes for this topic yet. Please check back later.</p>
+          </div>}
+          <div className="lesson-list">
+            {resources.map((resource, index) => {
+              const resourceTitle = String(resource.title ?? "Learning resource");
+              const resourceType = String(resource.resource_type ?? "Lesson");
+              const resourceContent = String(resource.content ?? "");
+              const resourceUrl = String(resource.resource_url ?? "");
+              return <article className="lesson-card" key={String(resource.id ?? resourceTitle + index)}>
+                <div className="lesson-card-heading">
+                  <span className="eyebrow">{resourceType.replace(/_/g, " ")}</span>
+                  <h3>{resourceTitle}</h3>
+                </div>
+                {resourceContent && <div className="lesson-content">{resourceContent}</div>}
+                {resourceUrl && <a className="area-link" href={resourceUrl} target="_blank" rel="noreferrer">Open learning material <ChevronRight size={15}/></a>}
+                {!resourceContent && !resourceUrl && <p>This resource does not have reading content yet.</p>}
+              </article>;
+            })}
+          </div>
+        </> : selectedAreaId ? <>
+          <div className="page-intro">
+            <button className="text-button" onClick={() => { setSelectedTopicId(null); setSelectedAreaId(null); }}>← Back to learning areas</button>
             <span className="eyebrow">TOPICS</span>
             <h2>{selectedAreaName}</h2>
             <p>Topics available for {grade}.</p>
@@ -175,7 +251,15 @@ export default function App() {
             {topics.map((topic, index) => {
               const topicTitle = String(topic.title ?? topic.name ?? "Topic");
               const detail = String(topic.description ?? topic.summary ?? "");
-              return <button className="area-card" key={String(topic.id ?? topicTitle + index)}>
+              return <button className="area-card" key={String(topic.id ?? topicTitle + index)} onClick={() => {
+                const topicId = topic.id == null ? null : String(topic.id);
+                if (!topicId) {
+                  setTopicsError("This topic has no database ID, so its lessons cannot be loaded.");
+                  return;
+                }
+                setSelectedTopicName(topicTitle);
+                setSelectedTopicId(topicId);
+              }}>
                 <span className="area-emoji">📘</span>
                 <strong>{topicTitle}</strong>
                 <p>{detail || "Open this topic to explore its learning materials."}</p>
@@ -199,6 +283,7 @@ export default function App() {
                 setAreasError("This learning area has no database ID, so its topics cannot be loaded.");
                 return;
               }
+              setSelectedTopicId(null);
               setSelectedAreaName(name);
               setSelectedAreaId(areaId);
             }}>
