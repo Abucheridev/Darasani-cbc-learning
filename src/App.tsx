@@ -16,9 +16,9 @@ type LessonBlock =
 
 function renderLessonContent(content: string) {
   const blocks = content
-    .replace(/\\r\\n/g, "\\n")
-    .split(/\\n\\s*\\n/)
-    .map(block => block.split("\\n").map(line => line.trim()).filter(Boolean))
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map(block => block.split("\n").map(line => line.trim()).filter(Boolean))
     .filter(lines => lines.length > 0)
     .map((lines): LessonBlock => {
       const text = lines.join(" ");
@@ -29,24 +29,24 @@ function renderLessonContent(content: string) {
         /[A-ZÀ-Ý]{3}/.test(text);
       if (isUppercaseHeading) return { kind: "heading", text };
 
-      if (lines.length === 1 && /^(?:[A-Z]\\.|[ivx]+\\.)\\s+/.test(text)) {
+      if (lines.length === 1 && /^(?:[A-Z]\.|[ivx]+\.)\s+/.test(text)) {
         return { kind: "subheading", text };
       }
 
-      const isBullet = lines.every(line => /^(?:•|[-–])\\s+/.test(line));
+      const isBullet = lines.every(line => /^(?:•|[-–])\s+/.test(line));
       if (isBullet) return {
         kind: "bullets",
-        lines: lines.map(line => line.replace(/^(?:•|[-–])\\s+/, "")),
+        lines: lines.map(line => line.replace(/^(?:•|[-–])\s+/, "")),
       };
 
-      const isNumbered = lines.every(line => /^\\d+[.)]\\s+/.test(line));
+      const isNumbered = lines.every(line => /^\d+[.)]\s+/.test(line));
       if (isNumbered) return {
         kind: "numbers",
-        lines: lines.map(line => line.replace(/^\\d+[.)]\\s+/, "")),
+        lines: lines.map(line => line.replace(/^\d+[.)]\s+/, "")),
       };
 
       const isDialogue = lines.length > 1 &&
-        lines.every(line => /^[^:：]{1,35}[:：]\\s*/.test(line));
+        lines.every(line => /^[^:：]{1,35}[:：]\s*/.test(line));
       return { kind: isDialogue ? "dialogue" : "paragraph", lines };
     });
 
