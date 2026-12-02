@@ -9,6 +9,69 @@ import { supabase } from "./lib/supabase";
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 
+type LessonBlock =
+  | { kind: "heading" | "subheading"; text: string }
+  | { kind: "bullets" | "numbers"; lines: string[] }
+  | { kind: "paragraph" | "dialogue"; lines: string[] };
+
+function renderLessonContent(content: string) {
+  const blocks = content
+    .replace(/\\r\\n/g, "\\n")
+    .split(/\\n\\s*\\n/)
+    .map(block => block.split("\\n").map(line => line.trim()).filter(Boolean))
+    .filter(lines => lines.length > 0)
+    .map((lines): LessonBlock => {
+      const text = lines.join(" ");
+      const isUppercaseHeading = lines.length === 1 &&
+        text.length <= 110 &&
+        /[A-ZÀ-Ý]/.test(text) &&
+        text === text.toLocaleUpperCase() &&
+        /[A-ZÀ-Ý]{3}/.test(text);
+      if (isUppercaseHeading) return { kind: "heading", text };
+
+      if (lines.length === 1 && /^(?:[A-Z]\\.|[ivx]+\\.)\\s+/.test(text)) {
+        return { kind: "subheading", text };
+      }
+
+      const isBullet = lines.every(line => /^(?:•|[-–])\\s+/.test(line));
+      if (isBullet) return {
+        kind: "bullets",
+        lines: lines.map(line => line.replace(/^(?:•|[-–])\\s+/, "")),
+      };
+
+      const isNumbered = lines.every(line => /^\\d+[.)]\\s+/.test(line));
+      if (isNumbered) return {
+        kind: "numbers",
+        lines: lines.map(line => line.replace(/^\\d+[.)]\\s+/, "")),
+      };
+
+      const isDialogue = lines.length > 1 &&
+        lines.every(line => /^[^:：]{1,35}[:：]\\s*/.test(line));
+      return { kind: isDialogue ? "dialogue" : "paragraph", lines };
+    });
+
+  return blocks.map((block, index) => {
+    if (block.kind === "heading") {
+      return <h4 className="lesson-section-heading" key={index}>{block.text}</h4>;
+    }
+    if (block.kind === "subheading") {
+      return <h5 className="lesson-subheading" key={index}>{block.text}</h5>;
+    }
+    if (block.kind === "bullets" || block.kind === "numbers") {
+      const List = block.kind === "bullets" ? "ul" : "ol";
+      return <List className="lesson-list-items" key={index}>
+        {block.lines.map((line, itemIndex) => <li key={itemIndex}>{line}</li>)}
+      </List>;
+    }
+    if (block.kind === "dialogue") {
+      return <div className="lesson-dialogue" key={index}>
+        {block.lines.map((line, lineIndex) => <p key={lineIndex}>{line}</p>)}
+      </div>;
+    }
+    return <p className="lesson-paragraph" key={index}>{block.lines.join(" ")}</p>;
+  });
+}
+
 const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "home", label: "Overview", icon: BookOpen },
   { id: "learn", label: "Learning areas", icon: GraduationCap },
@@ -227,7 +290,7 @@ export default function App() {
                   <span className="eyebrow">{resourceType.replace(/_/g, " ")}</span>
                   <h3>{resourceTitle}</h3>
                 </div>
-                {resourceContent && <div className="lesson-content">{resourceContent}</div>}
+                {resourceContent && <div className="lesson-content">{renderLessonContent(resourceContent)}</div>}
                 {resourceUrl && <a className="area-link" href={resourceUrl} target="_blank" rel="noreferrer">Open learning material <ChevronRight size={15}/></a>}
                 {!resourceContent && !resourceUrl && <p>This resource does not have reading content yet.</p>}
               </article>;
