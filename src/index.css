@@ -3,3 +3,22 @@
 
 /* Lesson notes: preserve authored paragraphs, headings and list line breaks. */
 .lesson-content{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.85;color:var(--muted);padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-top:14px;}
+
+
+/* Consistent lesson-note hierarchy */
+.lesson-list{display:grid;gap:14px}
+.lesson-card{padding:22px;margin-bottom:18px}
+.lesson-card-heading{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.lesson-card-heading h3{font:800 21px/1.35 Manrope,sans-serif;margin:7px 0 0}
+.lesson-content{white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.8;color:var(--muted);padding:20px 22px}
+.lesson-section-heading{font:800 15px/1.45 Manrope,sans-serif;color:var(--green);margin:28px 0 10px;padding:10px 12px;background:#edf5ef;border-left:4px solid var(--green);border-radius:0 8px 8px 0}
+.lesson-subheading{font:700 14px/1.5 Manrope,sans-serif;color:var(--green-dark);margin:18px 0 8px}
+.lesson-paragraph{margin:0 0 13px;line-height:1.85}
+.lesson-list-items{margin:8px 0 18px;padding-left:25px;display:grid;gap:8px;line-height:1.75}
+.lesson-list-items li{padding-left:4px}
+.lesson-dialogue{margin:12px 0 18px;padding:12px 16px;background:#f2f6f2;border-left:3px solid #8db99a;border-radius:0 8px 8px 0}
+.lesson-dialogue p{margin:5px 0;line-height:1.7}
+.dark .lesson-section-heading{background:#263d2d;color:#b8e0c2}
+.dark .lesson-subheading{color:#b8e0c2}
+.dark .lesson-dialogue{background:#26352b}
+@media(max-width:620px){.lesson-card{padding:16px}.lesson-content{padding:15px 2px}.lesson-card-heading h3{font-size:18px}.lesson-section-heading{font-size:14px;margin-top:23px}}
