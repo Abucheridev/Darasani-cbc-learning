@@ -191,3 +191,37 @@
 .dark .teacher-alert.success{background:#203a29;color:#b8e0c2}
 @media(max-width:950px){.teacher-stat-grid{grid-template-columns:repeat(2,1fr)}.teacher-quick-grid{grid-template-columns:repeat(2,1fr)}.teacher-columns{grid-template-columns:1fr}}
 @media(max-width:620px){.teacher-welcome{padding:22px;align-items:flex-start}.teacher-welcome>svg{width:36px;flex-shrink:0}.teacher-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.teacher-stat-grid article{padding:13px}.teacher-stat-grid article strong{font-size:24px}.teacher-panel{padding:16px}.teacher-quick-grid{grid-template-columns:1fr 1fr}.teacher-progress-summary{grid-template-columns:1fr}.teacher-class-code{flex-wrap:wrap}.teacher-class-code .text-button{margin-left:0}.teacher-member-list>div{align-items:flex-start;flex-direction:column}}
+
+
+/* Teacher workspace dark theme refinements */
+.dark.teacher-app .teacher-sidebar{background:#18231c;border-color:var(--line)}
+.dark.teacher-app .teacher-sidebar .brand-mark{background:#263d2d;color:#b8e0c2}
+.dark.teacher-app .teacher-sidebar .nav-item{color:#b4c1b7}
+.dark.teacher-app .teacher-sidebar .nav-item:hover,.dark.teacher-app .teacher-sidebar .nav-item.active{background:#263d2d;color:#c8e6ce}
+.dark.teacher-app .teacher-sidebar .help-card{background:#203328;color:#c8e6ce}
+.dark.teacher-app .teacher-sidebar .help-card p{color:#b5c9b9}
+.dark.teacher-app .teacher-sidebar .avatar{background:#263d2d;color:#c8e6ce}
+.dark.teacher-app .teacher-sidebar .profile-row strong{color:#e5eee7}
+.dark.teacher-app .teacher-welcome{background:linear-gradient(115deg,#203b29,#263e2d);color:#e5f2e7}
+.dark.teacher-app .teacher-welcome p{color:#b6c8ba}
+.dark.teacher-app .teacher-panel,.dark.teacher-app .teacher-stat-grid article{background:var(--surface);border-color:var(--line);color:#e5eee7}
+.dark.teacher-app .teacher-quick-grid button{background:var(--surface);border-color:var(--line);color:#e5eee7}
+.dark.teacher-app .teacher-quick-grid button:hover{background:#203328;border-color:#52765c}
+.dark.teacher-app .teacher-class-code{background:#203328}
+.dark.teacher-app .teacher-class-code strong{color:#b8e0c2}
+.dark.teacher-app .teacher-inline-actions button{background:#263d2d;color:#b8e0c2}
+.dark.teacher-app .teacher-member-list>div,.dark.teacher-app .teacher-progress-summary>div{background:#26332b}
+.dark.teacher-app .teacher-table th,.dark.teacher-app .teacher-table td{border-color:var(--line)}
+.dark.teacher-app .teacher-table th{color:#aab8ae}
+.dark.teacher-app .teacher-form input,.dark.teacher-app .teacher-form select,.dark.teacher-app .teacher-form textarea{background:#17231b;border-color:#405446;color:#edf4ee}
+.dark.teacher-app .teacher-ai-output pre{color:#b7c5ba}
+.dark.teacher-app .topbar{background:#18231c;border-color:var(--line)}
+.dark.teacher-app .topbar .eyebrow{color:#9eafa3}
+.dark.teacher-app .topbar h1{color:#edf4ee}
+.dark.teacher-app .icon-button{color:#c3d0c6}
+.dark.teacher-app footer{border-color:var(--line);color:#9eafa3}
+.dark.teacher-app .teacher-alert.error{background:#3b2927;color:#f0b5ae}
+.dark.teacher-app .teacher-alert.success{background:#203a29;color:#b8e0c2}
+.dark.teacher-app .teacher-loading{color:#b4c1b7}
+.dark.teacher-app .teacher-danger-link{color:#f0a39a}
+.dark.teacher-app .teacher-panel .text-button{color:#b8e0c2}
