@@ -160,6 +160,15 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     else { setNotice(status === "approved" ? "Student approved." : "Membership request rejected."); await loadData(); }
   };
 
+  const removeMember = async (member: Member) => {
+    if (!supabase || !window.confirm("Remove this learner from the class? They will lose access to its assigned work.")) return;
+    setBusy(true); setError("");
+    const { error: deleteError } = await supabase.from("class_group_members").delete().eq("id", member.id);
+    setBusy(false);
+    if (deleteError) setError(deleteError.message);
+    else { setNotice("Learner removed from the class."); await loadData(); }
+  };
+
   const removeClass = async (group: ClassGroup) => {
     if (!supabase || !window.confirm("Delete this class? Its class assignments and membership records will also be deleted.")) return;
     setBusy(true); setError("");
@@ -235,7 +244,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
           topic_id: aiTopic, author_id: user.id, question_text: String(item.question_text ?? ""),
           question_type: String(item.question_type ?? "mcq"), options: Array.isArray(item.options) ? item.options : null,
           correct_answer: String(item.correct_answer ?? ""), explanation: String(item.explanation ?? ""),
-          difficulty: String(item.difficulty ?? aiDifficulty), is_published: true,
+          difficulty: ["Beginner","Easy","Intermediate","Advanced"].includes(String(item.difficulty)) ? String(item.difficulty) : (["Beginner","Easy","Intermediate","Advanced"].includes(aiDifficulty) ? aiDifficulty : "Easy"), is_published: true,
         }));
         const { data: insertedQuestions, error: questionError } = await supabase.from("questions").insert(questionRows).select("id");
         if (questionError || !insertedQuestions?.length) throw questionError ?? new Error("Questions could not be saved.");
@@ -268,7 +277,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     catch { setNotice("Select and copy the class code manually."); }
   };
 
-  const pendingCount = members.filter(item => item.status === "pending").length;
   const submittedCount = progress.filter(item => item.submission_status === "Submitted").length;
 
   return <div className="app teacher-app">
@@ -289,11 +297,11 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
             <div className="teacher-stat-grid">
               <article><span>My classes</span><strong>{classes.length}</strong><small>Classes you manage</small></article>
               <article><span>Enrolled learners</span><strong>{members.filter(m => m.status === "approved").length}</strong><small>Approved class members</small></article>
-              <article><span>Pending requests</span><strong>{pendingCount}</strong><small>Membership requests to review</small></article>
+              <article><span>Class memberships</span><strong>{members.length}</strong><small>Learners linked to your classes</small></article>
               <article><span>Published resources</span><strong>{resources.filter(r => r.is_published).length}</strong><small>Lesson materials available</small></article>
             </div>
             <div className="teacher-panel"><div className="teacher-panel-heading"><div><span className="eyebrow">QUICK ACCESS</span><h3>Teaching tools</h3></div></div><div className="teacher-quick-grid">
-              <button onClick={() => setTab("classes")}><Users/><strong>Manage classes</strong><span>Create classes and approve learners</span></button>
+              <button onClick={() => setTab("classes")}><Users/><strong>Manage classes</strong><span>Create classes and manage enrolled learners</span></button>
               <button onClick={() => setTab("assignments")}><ClipboardList/><strong>Assign assessments</strong><span>Set work and due dates</span></button>
               <button onClick={() => setTab("resources")}><BookOpen/><strong>Publish resources</strong><span>Share lesson notes and links</span></button>
               <button onClick={() => setTab("assistant")}><Brain/><strong>AI teaching assistant</strong><span>Draft notes and assessment questions</span></button>
@@ -315,7 +323,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
                 <div><strong>{group.name}</strong><span>Grade {group.grade ?? "—"} · {group.people.filter(p=>p.status==="approved").length} learners</span></div>
                 <div className="teacher-class-code"><span>CLASS CODE</span><strong>{group.class_code}</strong><button className="text-button" onClick={()=>void copyText(group.class_code)}>Copy code</button></div>
                 {group.description && <p>{group.description}</p>}
-                <div className="teacher-member-list">{group.people.map(person=><div key={person.id}><span>{person.student_id.slice(0,8)}… · {person.status}</span>{person.status==="pending"&&<span className="teacher-inline-actions"><button onClick={()=>void updateMember(person,"approved")} disabled={busy}>Approve</button><button onClick={()=>void updateMember(person,"rejected")} disabled={busy}>Reject</button></span>}</div>)}</div>
+                <div className="teacher-member-list">{group.people.map(person=><div key={person.id}><span>{person.student_id.slice(0,8)}… · {person.status}</span><span className="teacher-inline-actions">{person.status==="pending"&&<button onClick={()=>void updateMember(person,"approved")} disabled={busy}>Approve</button>}<button onClick={()=>void removeMember(person)} disabled={busy}>Remove</button></span></div>)}</div>
                 <button className="teacher-danger-link" onClick={()=>void removeClass(group)}>Delete class</button>
               </article>)}
             </section>
