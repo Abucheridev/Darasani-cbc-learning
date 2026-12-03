@@ -146,6 +146,7 @@ export default function App() {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authAccountType, setAuthAccountType] = useState<"student" | "teacher">("student");
   const [authUsername, setAuthUsername] = useState("");
   const [authFullName, setAuthFullName] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -245,28 +246,35 @@ export default function App() {
     event.preventDefault();
     const client = supabase;
     if (!client) { setAuthError("Account services are not configured. Please try again later."); return; }
-    const username = authUsername.trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
+    const identity = authUsername.trim().toLowerCase();
+    if (authAccountType === "student" && !/^[a-z0-9._-]{3,30}$/.test(identity)) {
       setAuthError("Use 3–30 letters, numbers, dots, underscores or hyphens for your username.");
+      return;
+    }
+    if (authAccountType === "teacher" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
+      setAuthError("Enter the email address registered to your teacher account.");
       return;
     }
     setAuthBusy(true);
     setAuthError(null);
     setAuthMessage(null);
-    const email = username + "@students.darasani.invalid";
+    const email = authAccountType === "teacher" ? identity : identity + "@students.darasani.invalid";
     const result = authMode === "signin"
       ? await client.auth.signInWithPassword({ email, password: authPassword })
       : await client.auth.signUp({ email, password: authPassword, options: { data: {
-          account_type: "student", username, full_name: authFullName.trim(), grade: Number(authGrade)
+          account_type: "student", username: identity, full_name: authFullName.trim(), grade: Number(authGrade)
         } } });
     setAuthBusy(false);
     if (result.error) { setAuthError(result.error.message); return; }
     if (result.data.session) {
       const { data: account } = await client.from("profiles")
         .select("role").eq("id", result.data.session.user.id).maybeSingle();
-      if (account?.role !== "student") {
+      const expectedRole = authAccountType;
+      if (account?.role !== expectedRole) {
         await client.auth.signOut();
-        setAuthError("This sign-in is not a student account. Please use a student username.");
+        setAuthError(authAccountType === "teacher"
+          ? "This account is not registered with the teacher role. Use your teacher email or contact Darasani support."
+          : "This sign-in is not a student account. Please use a student username.");
         return;
       }
       setShowAuth(false);
@@ -718,21 +726,22 @@ export default function App() {
     {showAuth && <div className="auth-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowAuth(false);}}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close icon-button" onClick={()=>setShowAuth(false)} aria-label="Close"><X/></button>
-        <span className="eyebrow">DARASANI STUDENT ACCOUNT</span>
-        <h2 id="auth-title">{authMode==="signin"?"Welcome back":"Create your learner account"}</h2>
-        <p>{authMode==="signin"?"Sign in with your username and password to view your saved progress.":"Your account saves quiz scores, practice history and achievements."}</p>
+        <span className="eyebrow">DARASANI {authAccountType==="teacher"?"TEACHER":"STUDENT"} ACCOUNT</span>
+        <h2 id="auth-title">{authAccountType==="teacher"?"Teacher sign in":authMode==="signin"?"Welcome back":"Create your learner account"}</h2>
+        <p>{authAccountType==="teacher"?"Sign in using the email address and password registered to your teacher account.":"Sign in with your student username and password to view your saved progress."}</p>
         <form onSubmit={handleAuthSubmit}>
-          {authMode==="signup" && <>
+          {authMode==="signup" && authAccountType==="student" && <>
             <label>Full name<input value={authFullName} onChange={e=>setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name"/></label>
             <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
-          <label>Username<input value={authUsername} onChange={e=>setAuthUsername(e.target.value)} required autoComplete="username" placeholder="Enter your username" minLength={3} maxLength={30}/></label>
+          <label>{authAccountType==="teacher"?"Teacher email":"Username"}<input type={authAccountType==="teacher"?"email":"text"} value={authUsername} onChange={e=>setAuthUsername(e.target.value)} required autoComplete={authAccountType==="teacher"?"email":"username"} placeholder={authAccountType==="teacher"?"Enter your teacher email":"Enter your username"} minLength={authAccountType==="teacher"?undefined:3} maxLength={authAccountType==="teacher"?undefined:30}/></label>
           <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required autoComplete={authMode==="signin"?"current-password":"new-password"} minLength={6} placeholder="At least 6 characters"/></label>
           {authError && <p className="auth-error" role="alert">{authError}</p>}
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signin"?"Sign in":"Create account"} <ChevronRight size={16}/></button>
         </form>
-        <p className="auth-switch">{authMode==="signin"?"New to Darasani?":"Already registered?"} <button className="text-button" onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthError(null);setAuthMessage(null);}}>{authMode==="signin"?"Create an account":"Sign in"}</button></p>
+        {authAccountType==="student" && <p className="auth-switch">{authMode==="signin"?"New to Darasani?":"Already registered?"} <button className="text-button" onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthError(null);setAuthMessage(null);}}>{authMode==="signin"?"Create an account":"Sign in"}</button></p>}
+        <p className="auth-switch">{authAccountType==="teacher"?"Are you a student?":"Are you a teacher?"} <button className="text-button" onClick={()=>{setAuthAccountType(authAccountType==="student"?"teacher":"student");setAuthMode("signin");setAuthUsername("");setAuthPassword("");setAuthError(null);setAuthMessage(null);}}>{authAccountType==="student"?"Teacher sign in":"Student sign in"}</button></p>
       </section>
     </div>}
   </div>;
