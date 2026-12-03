@@ -153,13 +153,13 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     await loadData();
   };
 
-  const updateMember = async (member: Member, status: "approved" | "rejected") => {
+  const updateMember = async (member: Member) => {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
     const { error: updateError } = await supabase.from("class_group_members").update({ status }).eq("id", member.id);
     setBusy(false);
     if (updateError) setError(updateError.message);
-    else { setNotice(status === "approved" ? "Student approved." : "Membership request rejected."); await loadData(); }
+    else { setNotice("Student approved."); await loadData(); }
   };
 
   const removeMember = async (member: Member) => {
@@ -309,7 +309,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
       <div className="brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>Darasani</strong><span>Teacher workspace</span></div></div>
       <div className="nav-label">TEACHING SPACE</div>
       <nav>{tabs.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? "nav-item active" : "nav-item"} onClick={() => { setTab(id); setNotice(""); setError(""); }}><Icon size={18}/><span>{label}</span>{tab === id && <i/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Teach. Inspire. Grow.</strong><p>Support every learner's progress.</p></div><div className="profile-row"><div className="avatar">{fullName.slice(0,1).toUpperCase()}</div><div><strong>{fullName}</strong><span>Teacher account</span></div></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Teach. Inspire. Grow.</strong><p>Support every learner's progress.</p></div><div className="profile-row"><div className="avatar">{displayName.slice(0,1).toUpperCase()}</div><div><strong>{displayName}</strong><span>Teacher account</span></div></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">DARASANI TEACHER WORKSPACE</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><button className="icon-button" onClick={() => void loadData()} aria-label="Refresh dashboard"><RefreshCw size={18}/></button><button className="sign-in" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
@@ -318,7 +318,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
         {notice && <div className="teacher-alert success" role="status"><Check size={16}/>{notice}</div>}
         {loading ? <div className="teacher-loading">Loading your teaching workspace…</div> : <>
           {tab === "overview" && <>
-            <div className="teacher-welcome"><div><span className="eyebrow">WELCOME BACK</span><h2>{fullName}</h2><p>Manage your classes, prepare learning materials and follow your learners' progress.</p></div><GraduationCap size={58}/></div>
+            <div className="teacher-welcome"><div><span className="eyebrow">WELCOME BACK</span><h2>{displayName}</h2><p>Manage your classes, prepare learning materials and follow your learners' progress.</p></div><GraduationCap size={58}/></div>
             <div className="teacher-stat-grid">
               <article><span>My classes</span><strong>{classes.length}</strong><small>Classes you manage</small></article>
               <article><span>Enrolled learners</span><strong>{members.filter(m => m.status === "approved").length}</strong><small>Approved class members</small></article>
@@ -348,7 +348,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
                 <div><strong>{group.name}</strong><span>Grade {group.grade ?? "—"} · {group.people.filter(p=>p.status==="approved").length} learners</span></div>
                 <div className="teacher-class-code"><span>CLASS CODE</span><strong>{group.class_code}</strong><button className="text-button" onClick={()=>void copyText(group.class_code)}>Copy code</button></div>
                 {group.description && <p>{group.description}</p>}
-                <div className="teacher-member-list">{group.people.map(person=><div key={person.id}><span>{person.student_id.slice(0,8)}… · {person.status}</span><span className="teacher-inline-actions">{person.status==="pending"&&<button onClick={()=>void updateMember(person,"approved")} disabled={busy}>Approve</button>}<button onClick={()=>void removeMember(person)} disabled={busy}>Remove</button></span></div>)}</div>
+                <div className="teacher-member-list">{group.people.map(person=><div key={person.id}><span>{person.student_id.slice(0,8)}… · {person.status}</span><span className="teacher-inline-actions">{person.status==="pending"&&<button onClick={()=>void updateMember(person)} disabled={busy}>Approve</button>}<button onClick={()=>void removeMember(person)} disabled={busy}>Remove</button></span></div>)}</div>
                 <button className="teacher-danger-link" onClick={()=>void removeClass(group)}>Delete class</button>
               </article>)}
             </section>
@@ -379,7 +379,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
             </section>
           </div>}
           {tab === "progress" && <section className="teacher-panel"><span className="eyebrow">LEARNER REPORTS</span><h3>Student assessment progress</h3><div className="teacher-progress-summary"><div><strong>{progress.length}</strong><span>Assignment learner records</span></div><div><strong>{submittedCount}</strong><span>Submissions</span></div><div><strong>{progress.filter(p=>p.submission_status==="Not submitted").length}</strong><span>Not submitted</span></div></div>
-            {!progress.length ? <p className="teacher-muted">Progress will appear here after you create a class, approve learners, create an assessment and assign it.</p> : <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{progress.map((row,index)=><tr key={row.attempt_id??row.student_id+row.class_id+index}><td>{row.student_name}<small>{row.student_username??row.student_id.slice(0,8)}</small></td><td>{row.class_name}</td><td>{row.assessment_title}</td><td>{row.score===null?"—":row.score+" / "+row.total_questions}</td><td>{row.submission_status}</td><td>{row.completed_at?new Date(row.completed_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
+            {!progress.length ? <p className="teacher-muted">Progress will appear here after you create a class, share its code with learners, create an assessment and assign it.</p> : <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{progress.map((row,index)=><tr key={row.attempt_id??row.student_id+row.class_id+index}><td>{row.student_name}<small>{row.student_username??row.student_id.slice(0,8)}</small></td><td>{row.class_name}</td><td>{row.assessment_title}</td><td>{row.score===null?"—":row.score+" / "+row.total_questions}</td><td>{row.submission_status}</td><td>{row.completed_at?new Date(row.completed_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
           </section>}
           {tab === "settings" && <div className="teacher-columns">
             <section className="teacher-panel"><span className="eyebrow">TEACHER PROFILE</span><h3>Account details</h3><form className="teacher-form" onSubmit={saveProfile}>
