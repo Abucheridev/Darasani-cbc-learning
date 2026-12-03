@@ -4,13 +4,14 @@ import type { User } from "@supabase/supabase-js";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun, Award, LogOut, RefreshCw
+  Languages, Moon, Sun, Award, LogOut, RefreshCw, CreditCard
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import CommunityWorkspace from "./CommunityWorkspace";
+import BillingWorkspace from "./BillingWorkspace";
 
-type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
+type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "billing";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
 type PracticeProgress = { id: string; grade: number; mode: "practice" | "quiz"; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
@@ -108,6 +109,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "tutor", label: "AI learning tutor", icon: Brain },
   { id: "progress", label: "My progress", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
+  { id: "billing", label: "Subscription & payments", icon: CreditCard },
 ];
 
 
@@ -735,7 +737,7 @@ export default function App() {
               </form>
             </>}
           </>}
-        </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
+        </section> : page === "billing" ? <BillingWorkspace user={user} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} /> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
