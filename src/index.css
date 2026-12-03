@@ -60,3 +60,10 @@
 .dark .answer-options button.chosen{background:#263d2d;color:#b8e0c2}
 .dark .answer-feedback.correct{background:#203a29;border-color:#315e3d}.dark .answer-feedback.incorrect{background:#3b2c22;border-color:#6b4932}
 @media(max-width:700px){.practice-toolbar{grid-template-columns:1fr}.practice-summary{flex-direction:column}.question-card{padding:17px}.question-card h3{font-size:16px}.question-meta{justify-content:flex-start}}
+
+
+.study-guidance{background:#f0f6f1;border:1px solid #d8e8db;border-left:4px solid var(--green);border-radius:10px;padding:14px 16px;margin:14px 0 18px;color:#355b40}
+.study-guidance strong{display:block;font:700 12px Manrope,sans-serif;margin-bottom:5px}
+.study-guidance p{margin:0;color:#66786b;font-size:11px;line-height:1.7}
+.dark .study-guidance{background:#203328;border-color:#385743;color:#c8e6ce}
+.dark .study-guidance p{color:#b5c9b9}
