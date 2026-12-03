@@ -24,47 +24,57 @@ function renderInlineFormatting(text: string) {
 }
 
 function renderLessonContent(content: string) {
-  const blocks = content
-    .replace(/\r\n/g, "\n")
-    .split(/\n\s*\n/)
-    .map(block => block.split("\n").map(line => line.trim()).filter(Boolean))
-    .filter(lines => lines.length > 0)
-    .map((lines): LessonBlock => {
-      const text = lines.join(" ");
-      const markdownHeading = lines.length === 1 ? text.match(/^(#{1,6})\s+(.+)$/) : null;
-      if (markdownHeading) {
-        return markdownHeading[1].length <= 2
-          ? { kind: "heading", text: markdownHeading[2] }
-          : { kind: "subheading", text: markdownHeading[2] };
+  const normalized = content.replace(/\\r\\n/g, "\\n");
+  const knownHeadings = [
+    "Learning objectives", "Introduction", "Key concepts", "Key terms",
+    "Topic-specific concepts and examples", "Applying the knowledge",
+    "Guided learning activities", "Common errors to avoid",
+    "Summary and self-assessment", "Worked examples", "Examples",
+    "Practice activities", "Assessment", "Revision questions",
+    "Learning activities", "Conclusion"
+  ];
+  const blocks: LessonBlock[] = [];
+  const pushLine = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (!line) return;
+    const heading = line.match(/^(#{1,6})\\s+(.+)$/);
+    if (heading) {
+      const headingText = heading[2].trim();
+      const known = knownHeadings.find(label =>
+        headingText === label || headingText.startsWith(label + " ")
+      );
+      if (known) {
+        blocks.push({
+          kind: heading[1].length <= 2 ? "heading" : "subheading",
+          text: known
+        });
+        const remainder = headingText.slice(known.length).trim();
+        if (remainder) blocks.push({ kind: "paragraph", lines: [remainder] });
+      } else {
+        blocks.push({
+          kind: heading[1].length <= 2 ? "heading" : "subheading",
+          text: headingText
+        });
       }
+      return;
+    }
+    if (/^#{1,6}\\s*$/.test(line)) return;
+    if (/^(?:•|[-–])\\s+/.test(line)) {
+      blocks.push({ kind: "bullets", lines: [line.replace(/^(?:•|[-–])\\s+/, "")] });
+      return;
+    }
+    if (/^\\d+[.)]\\s+/.test(line)) {
+      blocks.push({ kind: "numbers", lines: [line.replace(/^\\d+[.)]\\s+/, "")] });
+      return;
+    }
+    if (/^[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,:()'’–—-]{2,100}$/.test(line)) {
+      blocks.push({ kind: "heading", text: line });
+      return;
+    }
+    blocks.push({ kind: "paragraph", lines: [line] });
+  };
 
-      const isUppercaseHeading = lines.length === 1 &&
-        text.length <= 110 &&
-        /[A-ZÀ-Ý]/.test(text) &&
-        text === text.toLocaleUpperCase() &&
-        /[A-ZÀ-Ý]{3}/.test(text);
-      if (isUppercaseHeading) return { kind: "heading", text };
-
-      if (lines.length === 1 && /^(?:[A-Z]\.|[ivx]+\.)\s+/.test(text)) {
-        return { kind: "subheading", text };
-      }
-
-      const isBullet = lines.every(line => /^(?:•|[-–])\s+/.test(line));
-      if (isBullet) return {
-        kind: "bullets",
-        lines: lines.map(line => line.replace(/^(?:•|[-–])\s+/, "")),
-      };
-
-      const isNumbered = lines.every(line => /^\d+[.)]\s+/.test(line));
-      if (isNumbered) return {
-        kind: "numbers",
-        lines: lines.map(line => line.replace(/^\d+[.)]\s+/, "")),
-      };
-
-      const isDialogue = lines.length > 1 &&
-        lines.every(line => /^[^:：]{1,35}[:：]\s*/.test(line));
-      return { kind: isDialogue ? "dialogue" : "paragraph", lines };
-    });
+  normalized.split("\\n").forEach(pushLine);
 
   return blocks.map((block, index) => {
     if (block.kind === "heading") {
