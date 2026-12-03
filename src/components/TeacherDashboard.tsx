@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BookOpen, ClipboardList, GraduationCap, Plus, Users, Copy, Trash2, CheckCircle2, Sparkles } from "lucide-react";
+import { BookOpen, ClipboardList, GraduationCap, Plus, Users, Copy, Trash2, CheckCircle2, Sparkles, TrendingUp } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import TeacherAIAssistant from "./TeacherAIAssistant";
 
@@ -7,12 +7,14 @@ type Props = { teacherId: string; learningAreas: Record<string, unknown>[] };
 type ClassRow = { id: string; name: string; description: string | null; grade: number | null; class_code: string; learning_area_id: string | null; created_at: string };
 type TopicRow = { id: string; title: string; learning_area_id: string };
 type QuestionRow = { id: string; question_text: string; question_type: string; difficulty: string; topic_id: string };
+type ProgressRow = { class_id: string; class_name: string; grade: number | null; student_id: string; student_name: string; student_username: string | null; assignment_id: string; assessment_id: string; assessment_title: string; due_at: string | null; assigned_at: string; attempt_id: string | null; score: number | null; total_questions: number | null; started_at: string | null; completed_at: string | null; submission_status: string };
 
 export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
-  const [tab, setTab] = useState<"overview"|"classes"|"notes"|"questions"|"assignments"|"ai">("overview");
+  const [tab, setTab] = useState<"overview"|"classes"|"notes"|"questions"|"assignments"|"progress"|"ai">("overview");
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [topics, setTopics] = useState<TopicRow[]>([]);
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
+  const [progressRows, setProgressRows] = useState<ProgressRow[]>([]);
   const [notesCount, setNotesCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
   const refresh = async () => {
     if (!supabase) return;
     setLoading(true); setError("");
-    const [classResult, topicResult, noteResult, questionResult] = await Promise.all([
+    const [classResult, topicResult, noteResult, questionResult, progressResult] = await Promise.all([
       supabase.from("class_groups").select("id,name,description,grade,class_code,learning_area_id,created_at").eq("teacher_id", teacherId).order("created_at",{ascending:false}),
       supabase.from("topics").select("id,title,learning_area_id").eq("is_published",true).order("title"),
       supabase.from("learning_resources").select("id",{count:"exact",head:true}).eq("author_id",teacherId),
@@ -61,6 +63,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
     else setTopics((topicResult.data ?? []) as TopicRow[]);
     if (noteResult.error) setError(noteResult.error.message); else setNotesCount(noteResult.count ?? 0);
     if (questionResult.error) setError(questionResult.error.message); else setQuestions((questionResult.data ?? []) as QuestionRow[]);
+    if (progressResult.error) setError(progressResult.error.message); else setProgressRows((progressResult.data ?? []) as ProgressRow[]);
     setLoading(false);
   };
 
@@ -146,7 +149,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
   const navItems = [
     {id:"overview",label:"Overview",icon:GraduationCap},{id:"classes",label:"My classes",icon:Users},
     {id:"notes",label:"Lesson notes",icon:BookOpen},{id:"questions",label:"Question bank",icon:ClipboardList},
-    {id:"assignments",label:"Assessments",icon:CheckCircle2},{id:"ai",label:"AI assistant",icon:Sparkles}
+    {id:"assignments",label:"Assessments",icon:CheckCircle2},{id:"progress",label:"My Progress",icon:TrendingUp},{id:"ai",label:"AI assistant",icon:Sparkles}
   ] as const;
 
   return <section className="teacher-dashboard">
@@ -158,7 +161,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
         <div className="teacher-sidebar-bottom"><span className="teacher-nav-label">ASSISTANT</span><button type="button" className={`teacher-ai-nav ${tab==="ai"?"active":""}`} aria-current={tab==="ai"?"page":undefined} onClick={()=>setTab("ai")}><Sparkles size={18}/><span>Darasani AI</span><small>Teaching assistant</small></button></div>
       </aside>
       <main className="teacher-main">
-        <div className="teacher-heading"><div><span className="eyebrow">TEACHER WORKSPACE</span><h2>{navItems.find(item=>item.id===tab)?.label ?? "Teaching dashboard"}</h2><p>{tab==="overview"?"Plan lessons, organise your classes and help learners make progress.":tab==="ai"?"Create teaching materials with your AI assistant.":"Manage your teaching activities in one place."}</p></div>{tab!=="ai"&&<button className="primary-button" onClick={()=>setTab("classes")}><Plus size={17}/> Create a class</button>}</div>
+        <div className="teacher-heading"><div><span className="eyebrow">TEACHER WORKSPACE</span><h2>{navItems.find(item=>item.id===tab)?.label ?? "Teaching dashboard"}</h2><p>{tab==="overview"?"Plan lessons, organise your classes and help learners make progress.":tab==="progress"?"Track learner submissions and assessment results across your classes.":tab==="ai"?"Create teaching materials with your AI assistant.":"Manage your teaching activities in one place."}</p></div>{tab!=="ai"&&<button className="primary-button" onClick={()=>setTab("classes")}><Plus size={17}/> Create a class</button>}</div>
     {error&&<p className="teacher-alert error" role="alert">{error}</p>}
     {notice&&<p className="teacher-alert success" role="status">{notice}</p>}
     {loading?<p className="teacher-muted">Loading your teaching workspace…</p>:<>
@@ -173,6 +176,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
           <button onClick={()=>setTab("notes")}><BookOpen/><strong>Publish lesson notes</strong><span>Add topic notes for learners.</span></button>
           <button onClick={()=>setTab("questions")}><ClipboardList/><strong>Create questions</strong><span>Build your own revision questions.</span></button>
           <button onClick={()=>setTab("assignments")}><CheckCircle2/><strong>Assign an assessment</strong><span>Set class work with a due date.</span></button>
+          <button onClick={()=>setTab("progress")}><TrendingUp/><strong>View student progress</strong><span>Track submissions and scores.</span></button>
         </div></div>
         <div className="teacher-panel"><div className="teacher-panel-title"><div><h3>Your classes</h3><p>Share a class code so learners can join.</p></div><button className="text-button" onClick={()=>setTab("classes")}>View all</button></div>
           {classes.length===0?<p className="teacher-muted">You have not created a class yet.</p>:<div className="teacher-class-grid">{classes.slice(0,4).map(c=><article key={c.id}><span>GRADE {c.grade ?? "—"}</span><h4>{c.name}</h4><p>{c.description||"No class description"}</p><button className="teacher-code" onClick={()=>void copyCode(c.class_code)}>{c.class_code}<Copy size={14}/></button></article>)}</div>}
@@ -213,6 +217,21 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
           <button className="primary-button" disabled={busy}>{busy?"Publishing…":"Publish question"} <Plus size={16}/></button>
         </form>
         <div className="teacher-panel"><h3>Your question bank ({questions.length})</h3>{questions.length===0?<p className="teacher-muted">Your questions will appear here.</p>:questions.slice(0,30).map(q=><article className="teacher-question-row" key={q.id}><span>{q.difficulty} · {q.question_type.replace("_"," ")}</span><p>{q.question_text}</p></article>)}</div>
+      </div>}
+
+      {tab==="progress"&&<div className="teacher-progress">
+        <div className="teacher-stats">
+          <article><span>Enrolled learners assigned work</span><strong>{new Set(progressRows.map(r=>r.student_id)).size}</strong><small>Across your classes</small></article>
+          <article><span>Submitted assessments</span><strong>{progressRows.filter(r=>r.submission_status==="Submitted").length}</strong><small>Completed submissions</small></article>
+          <article><span>Not yet submitted</span><strong>{progressRows.filter(r=>r.submission_status==="Not submitted").length}</strong><small>Outstanding assigned work</small></article>
+        </div>
+        <div className="teacher-panel">
+          <div className="teacher-panel-title"><div><h3>Student assessment progress</h3><p>Each row shows a learner's latest attempt for an assessment assigned to their class.</p></div><button type="button" className="text-button" onClick={()=>void refresh()}>Refresh</button></div>
+          {progressRows.length===0?<p className="teacher-muted">No student progress to display yet. Create a class, approve student membership and assign an assessment to start tracking results here.</p>:
+          <div className="teacher-progress-table-wrap"><table className="teacher-progress-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
+            {progressRows.map((r,i)=>{const pct=r.score!==null&&r.total_questions?Math.round((Number(r.score)/r.total_questions)*100):null;return <tr key={r.assignment_id+":"+r.student_id+":"+i}><td><strong>{r.student_name}</strong>{r.student_username&&<small>@{r.student_username}</small>}</td><td>{r.class_name}<small>Grade {r.grade??"—"}</small></td><td>{r.assessment_title}</td><td>{r.submission_status==="Submitted"&&r.score!==null?String(r.score)+"/"+String(r.total_questions??"—")+" ("+pct+"%)":"—"}</td><td><span className={"teacher-progress-status "+r.submission_status.toLowerCase().replaceAll(" ","-")}>{r.submission_status}</span></td><td>{r.completed_at?new Date(r.completed_at).toLocaleString():"—"}</td></tr>})}
+          </tbody></table></div>}
+        </div>
       </div>}
       {tab==="ai"&&<TeacherAIAssistant teacherId={teacherId} learningAreas={learningAreas} topics={topics} onSaved={()=>void refresh()}/>}
       {tab==="assignments"&&<div className="teacher-columns">
