@@ -65,6 +65,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [groupType, setGroupType] = useState("discussion");
   const [groupVisibility, setGroupVisibility] = useState("class_members");
   const [groupClass, setGroupClass] = useState("");
+  const [inviteFriendId, setInviteFriendId] = useState("");
   const [reportTarget, setReportTarget] = useState<{ id: string; type: string; userId?: string } | null>(null);
   const [reportReason, setReportReason] = useState("harassment");
   const [reportDetails, setReportDetails] = useState("");
@@ -328,6 +329,15 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setSection("messages");
   };
 
+  const addFriendToGroup = async (groupId: string) => {
+    if (!supabase || !inviteFriendId) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: inviteError } = await supabase.rpc("community_add_group_member", { p_group_id: groupId, p_user_id: inviteFriendId });
+    setBusy(false);
+    if (inviteError) setError(inviteError.message);
+    else { setNotice("Friend added to the learning group."); setInviteFriendId(""); await loadCore(); }
+  };
+
   const createSchool = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !user) return;
@@ -566,7 +576,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       </section>}
       <section className="community-panel"><h3>Your learning groups</h3>
         {!myGroups.length&&<p className="community-muted">Groups you own or have joined will appear here.</p>}
-        {myGroups.map(group=><article className="community-group-card" key={group.id}><div><strong>{group.name}</strong><span>{group.group_type} · {group.visibility==="class_members"?"Class members":"Invite only"}</span><p>{group.description}</p></div><div className="community-actions"><button className="community-small-button" onClick={()=>{setSelectedConversation(group.conversation_id);setSection("messages");}}><MessageCircle size={14}/> Open chat</button><button className="community-report-link" onClick={()=>setReportTarget({id:group.id,type:"community_group"})}>Report</button></div></article>)}
+        {myGroups.map(group=><article className="community-group-card" key={group.id}><div><strong>{group.name}</strong><span>{group.group_type} · {group.visibility==="class_members"?"Class members":"Invite only"}</span><p>{group.description}</p>{profile?.role==="teacher"&&group.owner_teacher_id===user.id&&group.visibility==="invite_only"&&<div className="community-form-row"><select value={inviteFriendId} onChange={e=>setInviteFriendId(e.target.value)}><option value="">Choose an accepted friend</option>{friendIds.map(id=><option key={id} value={id}>{peopleById[id]?.full_name||"Friend"}</option>)}</select><button className="community-small-button" onClick={()=>void addFriendToGroup(group.id)} disabled={busy||!inviteFriendId}>Add member</button></div>}</div><div className="community-actions"><button className="community-small-button" onClick={()=>{setSelectedConversation(group.conversation_id);setSection("messages");}}><MessageCircle size={14}/> Open chat</button><button className="community-report-link" onClick={()=>setReportTarget({id:group.id,type:"community_group"})}>Report</button></div></article>)}
       </section>
     </div>}
     {section === "schools" && <div className="community-columns">
