@@ -7,6 +7,7 @@ import {
 import { supabase } from "./lib/supabase";
 import AuthModal from "./components/AuthModal";
 import TeacherDashboard from "./components/TeacherDashboard";
+import StudentClasses from "./components/StudentClasses";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "teacher";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
@@ -671,7 +672,7 @@ export default function App() {
           </>}
         </section>}
         {page==="progress"&&<div className="empty-state"><div className="empty-icon"><Trophy size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your progress starts here</h2><p>Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
-        {page==="community"&&<div className="empty-state"><div className="empty-icon"><Users size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>A community that helps you grow</h2><p>Connect with teachers and fellow learners through subject discussions and guided learning groups.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
+        {page==="community"&&(accountProfile?.role==="student"&&authUserId?<StudentClasses studentId={authUserId}/>:<div className="empty-state"><div className="empty-icon"><Users size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>A community that helps you grow</h2><p>Sign in as a student to join your teacher’s classes using a class code.</p><button className="primary-button" onClick={()=>authUserId?setPage("learn"):setAuthOpen(true)}>{authUserId?"Explore learning areas":"Sign in"} <ChevronRight size={17}/></button></div>)}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
