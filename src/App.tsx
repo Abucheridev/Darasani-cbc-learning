@@ -311,7 +311,7 @@ export default function App() {
             } : null;
           }).filter((question): question is PracticeQuestion => question !== null);
         setPracticeQuestions(enriched);
-        setPracticeSubjectId(current => current || enriched[0]?.subject_id || "");
+        setPracticeSubjectId(current => enriched.some(question => question.subject_id === current) ? current : (enriched[0]?.subject_id || ""));
       }
       setPracticeLoading(false);
     };
