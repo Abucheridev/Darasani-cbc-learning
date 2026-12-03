@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Activity, BookOpen, Brain, Check, ChevronRight, ClipboardList, GraduationCap,
-  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings
+  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings, Moon, Sun
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -43,6 +43,16 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [displayName, setDisplayName] = useState(fullName);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("darasani-teacher-theme");
+      return saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch { return false; }
+  });
+
+  useEffect(() => {
+    try { window.localStorage.setItem("darasani-teacher-theme", darkMode ? "dark" : "light"); } catch { /* Theme still works for this session. */ }
+  }, [darkMode]);
 
   const [className, setClassName] = useState("");
   const [classDescription, setClassDescription] = useState("");
@@ -304,7 +314,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
 
   const submittedCount = progress.filter(item => item.submission_status === "Submitted").length;
 
-  return <div className="app teacher-app">
+  return <div className={`app teacher-app${darkMode ? " dark" : ""}`} data-theme={darkMode ? "dark" : "light"}>
     <aside className="sidebar teacher-sidebar">
       <div className="brand"><div className="brand-mark"><GraduationCap size={22}/></div><div><strong>Darasani</strong><span>Teacher workspace</span></div></div>
       <div className="nav-label">TEACHING SPACE</div>
@@ -312,7 +322,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Teach. Inspire. Grow.</strong><p>Support every learner's progress.</p></div><div className="profile-row"><div className="avatar">{displayName.slice(0,1).toUpperCase()}</div><div><strong>{displayName}</strong><span>Teacher account</span></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">DARASANI TEACHER WORKSPACE</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><button className="icon-button" onClick={() => void loadData()} aria-label="Refresh dashboard"><RefreshCw size={18}/></button><button className="sign-in" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
+      <header className="topbar"><div><span className="eyebrow">DARASANI TEACHER WORKSPACE</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><button className="icon-button" onClick={() => setDarkMode(value => !value)} aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} title={darkMode ? "Switch to light theme" : "Switch to dark theme"}>{darkMode ? <Sun size={18}/> : <Moon size={18}/>}</button><button className="icon-button" onClick={() => void loadData()} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={18}/></button><button className="sign-in" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
       <div className="content teacher-content">
         {error && <div className="teacher-alert error" role="alert">{error}</div>}
         {notice && <div className="teacher-alert success" role="status"><Check size={16}/>{notice}</div>}
