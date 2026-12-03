@@ -160,6 +160,11 @@ export default function App() {
   const [practiceSaveError, setPracticeSaveError] = useState<string | null>(null);
   const [practiceSaving, setPracticeSaving] = useState(false);
   const [sessionSaved, setSessionSaved] = useState(false);
+  const [tutorMessages, setTutorMessages] = useState<Array<{role:"user"|"model";content:string}>>([]);
+  const [tutorInput, setTutorInput] = useState("");
+  const [tutorLanguage, setTutorLanguage] = useState<"en"|"sw">("en");
+  const [tutorBusy, setTutorBusy] = useState(false);
+  const [tutorError, setTutorError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -275,6 +280,45 @@ export default function App() {
   const completePracticeSession = async () => {
     setPracticeSaveError(null);
     setSessionFinished(true);
+  };
+
+  const sendTutorMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const client = supabase;
+    const message = tutorInput.trim();
+    if (!client || !user || !message || !selectedTopicId || tutorBusy) return;
+    if (message.length > 1500) { setTutorError("Please keep your question under 1,500 characters."); return; }
+    const selectedGrade = Number(grade.match(/\\d+/)?.[0] ?? 6);
+    const nextHistory = [...tutorMessages, { role: "user" as const, content: message }];
+    setTutorMessages(nextHistory);
+    setTutorInput("");
+    setTutorBusy(true);
+    setTutorError(null);
+    try {
+      const { data, error } = await client.functions.invoke("ai-tutor", {
+        body: {
+          message,
+          topic_id: selectedTopicId,
+          grade: selectedGrade,
+          language: tutorLanguage,
+          history: tutorMessages.slice(-8)
+        }
+      });
+      if (error) {
+        const detail = typeof data?.error === "string" ? data.error : error.message;
+        throw new Error(detail || "The AI tutor could not respond. Please try again.");
+      }
+      if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error(typeof data?.error === "string" ? data.error : "The AI tutor returned an empty response. Please try again.");
+      }
+      setTutorMessages(current => [...current, { role: "model", content: data.reply }]);
+    } catch (error) {
+      setTutorMessages(current => current.filter((item, index) => !(index === current.length - 1 && item.role === "user" && item.content === message)));
+      setTutorInput(message);
+      setTutorError(error instanceof Error ? error.message : "The AI tutor is temporarily unavailable.");
+    } finally {
+      setTutorBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -645,7 +689,29 @@ export default function App() {
           {!progressLoading && !progressError && progressRows.length === 0 && <div className="empty-state"><div className="empty-icon"><BookOpen size={30}/></div><h2>Your progress will appear here</h2><p>You are signed in. Complete your first practice session or quiz and your score will be saved here automatically.</p><button className="primary-button" onClick={()=>setPage("practice")}>Start practising <ChevronRight size={17}/></button></div>}
           {progressRows.length>0&&<><div className="section-heading"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>Your practice history</h2></div><button className="text-button" onClick={()=>setProgressVersion(v=>v+1)}><RefreshCw size={15}/> Refresh</button></div><div className="progress-history">{progressRows.map(row=><article key={row.id}><div><strong>{row.learning_areas?.name || "Learning area"}</strong><span>{row.mode==="quiz"?"Quiz":"Practice"} · Grade {row.grade} · {new Date(row.completed_at).toLocaleDateString()}</span></div><b>{row.score}/{row.total_questions} ({Math.round((row.score/Math.max(row.total_questions,1))*100)}%)</b></article>)}</div></>}
           <div className="progress-account"><span>Signed in as <strong>{profile?.full_name || user.user_metadata?.full_name || user.email}</strong></span><button className="text-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> Sign out</button></div></>}
-        </section> : page==="tutor" ? <div className="empty-state"><div className="empty-icon"><Brain size={32}/></div><span className="eyebrow">YOUR AI LEARNING COMPANION</span><h2>Curious about something?</h2><p>The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.</p><button className="primary-button" onClick={()=>{setAuthMode("signin");setShowAuth(true);}}>Sign in <ChevronRight size={17}/></button></div> : <div className="empty-state"><div className="empty-icon"><Users size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>A community that helps you grow</h2><p>Connect with teachers and fellow learners through subject discussions and guided learning groups.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
+        </section> : page==="tutor" ? <section className="tutor-workspace">
+          <div className="page-intro"><span className="eyebrow">YOUR AI LEARNING COMPANION</span><h2>Ask, understand and practise</h2><p>Get clear, step-by-step explanations grounded in Darasani's published lesson resources.</p></div>
+          {!user ? <div className="empty-state"><div className="empty-icon"><Brain size={32}/></div><h2>Sign in to use your AI tutor</h2><p>Your tutor is available to signed-in learners. It supports your learning alongside textbooks, independent research and your teachers.</p><button className="primary-button" onClick={()=>{setAuthMode("signin");setShowAuth(true);}}>Sign in <ChevronRight size={17}/></button></div> : <>
+            <div className="tutor-toolbar">
+              <label>Learning area<select value={selectedAreaId ?? ""} onChange={e=>{const id=e.target.value;const area=filtered.find(item=>String(item.id)===id);setSelectedAreaId(id||null);setSelectedAreaName(String(area?.name??area?.title??""));setSelectedTopicId(null);setSelectedTopicName("");setTutorMessages([]);setTutorError(null);}}><option value="">Choose a learning area</option>{filtered.map(area=><option key={String(area.id)} value={String(area.id)}>{String(area.name??area.title??"Learning area")}</option>)}</select></label>
+              <label>Topic<select value={selectedTopicId ?? ""} disabled={!selectedAreaId||topicsLoading} onChange={e=>{const id=e.target.value;const topic=topics.find(item=>String(item.id)===id);setSelectedTopicId(id||null);setSelectedTopicName(String(topic?.title??""));setTutorMessages([]);setTutorError(null);}}><option value="">{topicsLoading?"Loading topics…":"Choose a topic"}</option>{topics.map(topic=><option key={String(topic.id)} value={String(topic.id)}>{String(topic.title??"Topic")}</option>)}</select></label>
+              <label>Language<select value={tutorLanguage} onChange={e=>setTutorLanguage(e.target.value as "en"|"sw")}><option value="en">English</option><option value="sw">Kiswahili</option></select></label>
+            </div>
+            {!selectedTopicId ? <div className="tutor-empty"><Brain size={28}/><strong>Choose a learning area and topic</strong><span>Your tutor will use the selected topic and any published lesson notes to guide its explanation.</span></div> : <>
+              <div className="tutor-context"><strong>{selectedAreaName}</strong><span>{selectedTopicName} · Grade {grade.match(/\\d+/)?.[0]??"6"}</span><button className="text-button" onClick={()=>{setTutorMessages([]);setTutorError(null);}}>New conversation</button></div>
+              <div className="tutor-chat" aria-live="polite">
+                {tutorMessages.length===0&&<div className="tutor-welcome"><div className="empty-icon"><Sparkles size={26}/></div><strong>What would you like to understand?</strong><p>Ask a question about this topic. I can explain ideas, work through examples and check your understanding.</p></div>}
+                {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message assistant"}><span>{item.role==="user"?"You":"Darasani AI tutor"}</span><p>{item.content}</p></article>)}
+                {tutorBusy&&<div className="tutor-thinking"><span className="tutor-spinner"/> Darasani is preparing an explanation…</div>}
+                {tutorError&&<p className="tutor-error" role="alert">{tutorError}</p>}
+              </div>
+              <form className="tutor-composer" onSubmit={sendTutorMessage}>
+                <textarea value={tutorInput} onChange={e=>setTutorInput(e.target.value)} maxLength={1500} rows={3} placeholder={tutorLanguage==="sw"?"Andika swali lako kuhusu mada hii…":"Ask a question about this topic…"} disabled={tutorBusy}/>
+                <div><span>{tutorInput.length}/1500 · Use your textbooks and ask your teacher when you need more help.</span><button className="primary-button" type="submit" disabled={tutorBusy||!tutorInput.trim()}>{tutorBusy?"Thinking…":"Send question"} <ChevronRight size={16}/></button></div>
+              </form>
+            </>}
+          </>}
+        </section> : <div className="empty-state"><div className="empty-icon"><Users size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>A community that helps you grow</h2><p>Connect with teachers and fellow learners through subject discussions and guided learning groups.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
