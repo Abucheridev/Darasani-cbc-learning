@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
+  BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X, CreditCard,
   Search, Bell, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
   Languages, Moon, Sun, Award, LogOut, RefreshCw
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import CommunityWorkspace from "./CommunityWorkspace";
+import SubscriptionCheckout from "./SubscriptionCheckout";
 
-type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
+type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "subscription" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
 type PracticeProgress = { id: string; grade: number; mode: "practice" | "quiz"; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
@@ -107,6 +108,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "practice", label: "Practice & quizzes", icon: ClipboardCheck },
   { id: "tutor", label: "AI learning tutor", icon: Brain },
   { id: "progress", label: "My progress", icon: Trophy },
+  { id: "subscription", label: "Membership", icon: CreditCard },
   { id: "community", label: "Community", icon: Users },
 ];
 
@@ -575,7 +577,7 @@ export default function App() {
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
-      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
+      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);if(id==="subscription"&&!user){setAuthMode("signin");setAuthError(null);setShowAuth(true);setMenu(false);return;}setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
@@ -735,7 +737,7 @@ export default function App() {
               </form>
             </>}
           </>}
-        </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
+        </section> : page==="subscription" && user ? <SubscriptionCheckout user={user} fullName={profile?.full_name || user.email || "Learner"} /> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
