@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Activity, BookOpen, Brain, Check, ChevronRight, ClipboardList, GraduationCap,
-  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, X
+  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -14,7 +14,7 @@ type Area = { id: string; name: string; grade: number; is_published: boolean };
 type Topic = { id: string; title: string; learning_area_id: string; is_published: boolean };
 type Resource = { id: string; topic_id: string; title: string; content: string | null; resource_type: string; resource_url: string | null; is_published: boolean; created_at: string };
 type Assessment = { id: string; title: string; description: string | null; learning_area_id: string; time_limit_minutes: number | null; is_published: boolean; created_at: string };
-type Progress = { class_id: string; class_name: string; grade: number; student_id: string; student_name: string; student_username: string | null; assessment_title: string; due_at: string | null; assigned_at: string; score: number | null; total_questions: number; completed_at: string | null; submission_status: string };
+type Progress = { attempt_id?: string | null; class_id: string; class_name: string; grade: number; student_id: string; student_name: string; student_username: string | null; assessment_title: string; due_at: string | null; assigned_at: string; score: number | null; total_questions: number; completed_at: string | null; submission_status: string };
 
 const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -32,7 +32,8 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   const [classes, setClasses] = useState<ClassGroup[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
-  const [topics, setTopics] = useState<Topic[]>([]);
+  const [resourceTopics, setResourceTopics] = useState<Topic[]>([]);
+  const [aiTopics, setAiTopics] = useState<Topic[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [progress, setProgress] = useState<Progress[]>([]);
@@ -104,14 +105,14 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   useEffect(() => { void loadData(); }, [loadData]);
 
   useEffect(() => {
-    if (!supabase || !resourceArea) { setTopics([]); return; }
+    if (!supabase || !resourceArea) { setResourceTopics([]); return; }
     let active = true;
     void supabase.from("topics").select("id,title,learning_area_id,is_published")
       .eq("learning_area_id", resourceArea).eq("is_published", true).order("sort_order")
       .then(({ data, error: topicError }) => {
         if (!active) return;
         if (topicError) setError(topicError.message);
-        setTopics((data ?? []) as Topic[]);
+        setResourceTopics((data ?? []) as Topic[]);
       });
     return () => { active = false; };
   }, [resourceArea]);
@@ -124,10 +125,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
       .then(({ data, error: topicError }) => {
         if (!active) return;
         if (topicError) setError(topicError.message);
-        setTopics(current => {
-          const next = (data ?? []) as Topic[];
-          return next;
-        });
+        setAiTopics((data ?? []) as Topic[]);
       });
     return () => { active = false; };
   }, [aiArea]);
@@ -136,7 +134,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     ...group,
     people: members.filter(member => member.group_id === group.id),
   })), [classes, members]);
-  const areaName = (id: string) => areas.find(area => area.id === id)?.name ?? "Learning area";
 
   const createClass = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -337,7 +334,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
           {tab === "resources" && <div className="teacher-columns">
             <section className="teacher-panel"><span className="eyebrow">PUBLISH MATERIAL</span><h3>Add a learning resource</h3><form className="teacher-form" onSubmit={saveResource}>
               <label>Learning area<select required value={resourceArea} onChange={e=>{setResourceArea(e.target.value);setResourceTopic("");}}><option value="">Choose a learning area</option>{areas.map(a=><option key={a.id} value={a.id}>Grade {a.grade} · {a.name}</option>)}</select></label>
-              <label>Topic<select required value={resourceTopic} onChange={e=>setResourceTopic(e.target.value)}><option value="">Choose a topic</option>{topics.filter(t=>t.learning_area_id===resourceArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+              <label>Topic<select required value={resourceTopic} onChange={e=>setResourceTopic(e.target.value)}><option value="">Choose a topic</option>{resourceTopics.filter(t=>t.learning_area_id===resourceArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
               <label>Title<input required value={resourceTitle} onChange={e=>setResourceTitle(e.target.value)} maxLength={180} placeholder="Resource title"/></label>
               <label>Resource type<select value={resourceType} onChange={e=>setResourceType(e.target.value)}><option value="notes">Lesson notes</option><option value="example">Worked example</option><option value="document">Document</option><option value="image">Image</option><option value="link">External link</option></select></label>
               <label>Content<textarea value={resourceContent} onChange={e=>setResourceContent(e.target.value)} rows={7} placeholder="Write lesson notes or paste resource content"/></label>
@@ -355,7 +352,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
             <section className="teacher-panel"><span className="eyebrow">DARASANI AI</span><h3>Prepare teaching material</h3><form className="teacher-form" onSubmit={runAssistant}>
               <label>What do you need?<select value={aiAction} onChange={e=>{setAiAction(e.target.value as typeof aiAction);setAiGenerated("");}}><option value="notes">Generate lesson notes</option><option value="questions">Generate assessment questions</option><option value="improve">Improve my draft</option></select></label>
               <label>Learning area<select required value={aiArea} onChange={e=>{setAiArea(e.target.value);setAiTopic("");}}><option value="">Choose a learning area</option>{areas.map(a=><option key={a.id} value={a.id}>Grade {a.grade} · {a.name}</option>)}</select></label>
-              <label>Topic<select required value={aiTopic} onChange={e=>setAiTopic(e.target.value)}><option value="">Choose a topic</option>{topics.filter(t=>t.learning_area_id===aiArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+              <label>Topic<select required value={aiTopic} onChange={e=>setAiTopic(e.target.value)}><option value="">Choose a topic</option>{aiTopics.filter(t=>t.learning_area_id===aiArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
               <label>Language<select value={aiLanguage} onChange={e=>setAiLanguage(e.target.value as "en"|"sw")}><option value="en">English</option><option value="sw">Kiswahili</option></select></label>
               {aiAction!=="improve"&&<label>Title or context<input value={aiTitle} onChange={e=>setAiTitle(e.target.value)} maxLength={180} placeholder="Optional title"/></label>}
               {aiAction==="questions"&&<><label>Number of questions<select value={aiCount} onChange={e=>setAiCount(e.target.value)}>{[5,10,15,20].map(n=><option key={n}>{n}</option>)}</select></label><label>Difficulty<select value={aiDifficulty} onChange={e=>setAiDifficulty(e.target.value)}><option>Mixed</option><option>Beginner</option><option>Easy</option><option>Intermediate</option><option>Advanced</option></select></label><label>Time limit (minutes)<input type="number" min="1" max="180" value={aiTimeLimit} onChange={e=>setAiTimeLimit(e.target.value)}/></label><label>Assign to class (optional)<select value={aiClass} onChange={e=>setAiClass(e.target.value)}><option value="">Do not assign yet</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}
