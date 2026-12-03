@@ -464,7 +464,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
           const existing = requests.find(row => row.requester_id===person.id&&row.recipient_id===user.id || row.requester_id===user.id&&row.recipient_id===person.id);
           const isFriend = friendIds.includes(person.id);
           return <article key={person.id}><div className="community-avatar">{person.full_name.slice(0,1).toUpperCase()}</div><div className="community-person-meta"><strong>{person.full_name}</strong><span>{person.role==="teacher"?"Teacher":`Grade ${person.grade ?? "—"} learner`} {person.username ? "· @"+person.username : ""}</span></div>
-            {isFriend?<span className="community-status"><Check size={14}/> Friend</span>:existing?.status==="pending"?<span className="community-status">Request pending</span>:existing?<span className="community-status">{existing.status}</span>:<button className="community-small-button" onClick={()=>void sendFriendRequest(person)} disabled={busy}><UserPlus size={14}/> Add friend</button>}
+            {isFriend?<span className="community-status"><Check size={14}/> Friend</span>:existing?.status==="pending"?<span className="community-status">Request pending</span>:existing?<span className="community-status">{existing.status}</span>:<button className="community-small-button" onClick={()=>void sendFriendRequest(person)} disabled={busy}><UserPlus size={14}/> Add friend</button>}<button className="community-report-link" onClick={()=>setReportTarget({id:person.id,type:"community_user",userId:person.id})}>Report</button>
           </article>;
         })}</div>
       </section>
