@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 
 type Props = { onClose: () => void };
@@ -24,7 +24,7 @@ export default function AuthModal({ onClose }: Props) {
     ? studentEmail(username)
     : email.trim().toLowerCase();
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setError("");
