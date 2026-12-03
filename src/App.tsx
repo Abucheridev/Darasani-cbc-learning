@@ -5,9 +5,11 @@ import {
   Languages, Moon, Sun
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import AuthModal from "./components/AuthModal";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
+type AccountProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
 type PracticeQuestion = {
   id: string; topic_id: string; question_text: string; question_type: string;
   options: string[] | null; correct_answer: string; explanation: string | null;
@@ -137,6 +139,54 @@ export default function App() {
   const [answerChecked, setAnswerChecked] = useState(false);
   const [score, setScore] = useState(0);
   const [sessionFinished, setSessionFinished] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [accountProfile, setAccountProfile] = useState<AccountProfile | null>(null);
+  const [subscriptionActive, setSubscriptionActive] = useState(false);
+  const [accessLoading, setAccessLoading] = useState(true);
+  const [accessError, setAccessError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) { setAccessLoading(false); return; }
+    let active = true;
+    const loadAccount = async (userId: string | null) => {
+      if (!userId) {
+        if (active) { setAuthUserId(null); setAccountProfile(null); setSubscriptionActive(false); setAccessError(null); setAccessLoading(false); }
+        return;
+      }
+      if (active) { setAuthUserId(userId); setAccessLoading(true); setAccessError(null); }
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles").select("id, full_name, username, role, grade").eq("id", userId).maybeSingle();
+      if (!active) return;
+      if (profileError || !profile) {
+        setAccountProfile(null);
+        setSubscriptionActive(false);
+        setAccessError(profileError?.message ?? "Your account profile could not be loaded.");
+        setAccessLoading(false);
+        return;
+      }
+      setAccountProfile(profile as AccountProfile);
+      if (profile.grade) setGrade(`Grade ${profile.grade}`);
+      const { data: subscription, error: subscriptionError } = await supabase
+        .from("subscriptions").select("status, expires_at").eq("user_id", userId)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!active) return;
+      if (subscriptionError) {
+        setSubscriptionActive(false);
+        setAccessError("We could not verify your subscription. Please try again.");
+      } else {
+        const validStatus = subscription?.status === "active" || subscription?.status === "grace_period";
+        const notExpired = !subscription?.expires_at || new Date(subscription.expires_at).getTime() > Date.now();
+        setSubscriptionActive(Boolean(validStatus && notExpired));
+      }
+      setAccessLoading(false);
+    };
+    void supabase.auth.getSession().then(({ data }) => loadAccount(data.session?.user.id ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      void loadAccount(session?.user.id ?? null);
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
 
   useEffect(() => {
     const client = supabase;
@@ -369,11 +419,11 @@ export default function App() {
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
       <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">S</div><div><strong>Welcome, learner</strong><span>Guest preview</span></div></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{accountProfile?.full_name?.charAt(0)?.toUpperCase() || "S"}</div><div><strong>{accountProfile?.full_name || "Welcome, learner"}</strong><span>{accountProfile ? accountProfile.role.replace("_", " ") : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in">Sign in <ChevronRight size={16}/></button></div>
+        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in" onClick={() => authUserId ? void supabase?.auth.signOut() : setAuthOpen(true)}>{authUserId ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
@@ -494,9 +544,19 @@ export default function App() {
           </article>;})()}
           {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong><button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
         </section>}
-        {page!=="home"&&page!=="learn"&&page!=="practice"&&<div className="empty-state"><div className="empty-icon">{page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
+        {page==="tutor" && <section className="tutor-access">
+          <div className="page-intro"><span className="eyebrow">YOUR AI LEARNING COMPANION</span><h2>Learn with your AI tutor</h2><p>Get step-by-step explanations grounded in Darasani learning materials.</p></div>
+          {accessLoading && <p>Checking your account and subscription…</p>}
+          {!accessLoading && !authUserId && <div className="access-card"><div className="empty-icon"><Brain size={30}/></div><h3>Sign in to continue</h3><p>Create a student or teacher account to access the AI learning tutor.</p><button className="primary-button" onClick={() => setAuthOpen(true)}>Sign in or register <ChevronRight size={16}/></button></div>}
+          {!accessLoading && authUserId && accessError && <div className="access-card"><h3>Account verification needed</h3><p>{accessError}</p></div>}
+          {!accessLoading && accountProfile?.role === "pending_teacher" && <div className="access-card"><h3>Teacher approval pending</h3><p>Your account has been created. An administrator must approve your teacher account before you can use teacher features.</p></div>}
+          {!accessLoading && accountProfile && accountProfile.role !== "pending_teacher" && !["student","teacher"].includes(accountProfile.role) && <div className="access-card"><h3>Tutor access is for learners and approved teachers</h3><p>This account type does not include AI tutor access.</p></div>}
+          {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && !subscriptionActive && !accessError && <div className="access-card"><div className="empty-icon"><Brain size={30}/></div><h3>Subscription required</h3><p>AI tutor access is included with an active Darasani subscription of KSh 100 per month. Your subscription status is not currently active.</p></div>}
+          {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && subscriptionActive && <div className="access-card"><div className="empty-icon"><Sparkles size={30}/></div><h3>Your account is eligible</h3><p>Your subscription is active. The Gemini tutoring service is the next integration step.</p><span className="access-status">Account and subscription verified</span></div>}
+        </section>}
+        {(page==="progress"||page==="community")&&<div className="empty-state"><div className="empty-icon">{page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
-    </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
+    </main>{authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
   </div>;
 }
