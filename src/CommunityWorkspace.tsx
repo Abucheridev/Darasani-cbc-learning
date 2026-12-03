@@ -531,7 +531,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
         {schools.map(school=>{
           const membership=schoolMemberships.find(item=>item.school_id===school.id);
           return <article className="community-school-card" key={school.id}><div><strong>{school.name}</strong><span><Check size={13}/> Verified school</span><p>{school.description}</p></div>
-            {membership?.membership_status==="active"?<button className="community-small-button" onClick={()=>setSelectedSchool(school.id)}>Open space</button>:membership?.membership_status==="pending"?<span className="community-status">Request pending</span>:<button className="community-small-button" onClick={()=>void joinSchool(school)} disabled={busy}>Request to join</button>}
+            {membership?.membership_status==="active"?<div className="community-actions"><button className="community-small-button" onClick={()=>setSelectedSchool(school.id)}>Open space</button><button className="community-small-button secondary" onClick={()=>void openSchoolChat(school.id)}><MessageCircle size={14}/> School chat</button></div>:membership?.membership_status==="pending"?<span className="community-status">Request pending</span>:<button className="community-small-button" onClick={()=>void joinSchool(school)} disabled={busy}>Request to join</button>}
           </article>;
         })}
         {selectedSchool&&currentSchool&&<div className="community-school-feed"><h3>{currentSchool.name}</h3><div className="community-subheading">Announcements and discussions</div>
