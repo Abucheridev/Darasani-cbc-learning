@@ -40,6 +40,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [notifications, setNotifications] = useState<CommunityNotification[]>([]);
   const [peopleById, setPeopleById] = useState<Record<string, Person>>({});
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [unreadByConversation, setUnreadByConversation] = useState<Record<string, number>>({});
   const [conversationPeople, setConversationPeople] = useState<Record<string, string>>({});
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<string>("");
@@ -111,6 +112,9 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     const nextRequests = (requestResult.data ?? []) as FriendRequest[];
     const memberRows = (memberResult.data ?? []) as Array<{ conversation_id: string; last_read_at: string | null }>;
     const conversationIds = memberRows.map(row => row.conversation_id);
+    const { data: unreadRows, error: unreadError } = await client.rpc("community_get_unread_counts");
+    if (unreadError) throw unreadError;
+    setUnreadByConversation(Object.fromEntries(((unreadRows ?? []) as Array<{conversation_id:string;unread_count:number}>).map(row => [row.conversation_id, Number(row.unread_count)])));
     const [conversationResult, groupRows] = await Promise.all([
       conversationIds.length ? client.from("community_conversations").select("id,conversation_type,title,updated_at,school_id").in("id", conversationIds).order("updated_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
       Promise.resolve((groupResult.data ?? []) as Group[])
@@ -175,8 +179,10 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       .eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(200);
     if (loadError) throw loadError;
     setMessages((data ?? []) as ChatMessage[]);
-    await supabase.from("community_conversation_members").update({ last_read_at: new Date().toISOString() })
+    const { error: readError } = await supabase.from("community_conversation_members").update({ last_read_at: new Date().toISOString() })
       .eq("conversation_id", conversationId).eq("user_id", user.id);
+    if (readError) throw readError;
+    await loadCore();
   }, [user]);
 
   useEffect(() => {
@@ -520,6 +526,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
         {conversations.map(conversation=><button key={conversation.id} className={selectedConversation===conversation.id?"community-conversation active":"community-conversation"} onClick={()=>setSelectedConversation(conversation.id)}>
           <div className="community-avatar">{(groups.find(g=>g.conversation_id===conversation.id)?.name||conversation.title||"D").slice(0,1).toUpperCase()}</div>
           <div><strong>{otherForConversation(conversation.id)}</strong><span>{conversation.conversation_type==="direct"?"Private chat":conversation.conversation_type==="group"?"Learning group":"School space"}</span></div>
+          {!!unreadByConversation[conversation.id]&&<span className="community-unread-count">{unreadByConversation[conversation.id]}</span>}
         </button>)}
       </aside>
       <section className="community-panel community-chat-panel">
