@@ -184,7 +184,8 @@ export default function App() {
   }, [user]);
 
   useEffect(() => {
-    if (page !== "progress" || !user || !supabase) {
+    const client = supabase;
+    if (page !== "progress" || !user || !client) {
       if (!user) setProgressRows([]);
       return;
     }
@@ -192,7 +193,7 @@ export default function App() {
     const loadProgress = async () => {
       setProgressLoading(true);
       setProgressError(null);
-      const { data, error } = await supabase.from("student_practice_attempts")
+      const { data, error } = await client.from("student_practice_attempts")
         .select("id, grade, mode, score, total_questions, completed_at, learning_areas(name)")
         .eq("student_id", user.id).order("completed_at", { ascending: false }).limit(50);
       if (!mounted) return;
@@ -206,7 +207,8 @@ export default function App() {
 
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase) { setAuthError("Account services are not configured. Please try again later."); return; }
+    const client = supabase;
+    if (!client) { setAuthError("Account services are not configured. Please try again later."); return; }
     const username = authUsername.trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
       setAuthError("Use 3–30 letters, numbers, dots, underscores or hyphens for your username.");
@@ -217,17 +219,17 @@ export default function App() {
     setAuthMessage(null);
     const email = username + "@students.darasani.invalid";
     const result = authMode === "signin"
-      ? await supabase.auth.signInWithPassword({ email, password: authPassword })
-      : await supabase.auth.signUp({ email, password: authPassword, options: { data: {
+      ? await client.auth.signInWithPassword({ email, password: authPassword })
+      : await client.auth.signUp({ email, password: authPassword, options: { data: {
           account_type: "student", username, full_name: authFullName.trim(), grade: Number(authGrade)
         } } });
     setAuthBusy(false);
     if (result.error) { setAuthError(result.error.message); return; }
     if (result.data.session) {
-      const { data: account } = await supabase.from("profiles")
+      const { data: account } = await client.from("profiles")
         .select("role").eq("id", result.data.session.user.id).maybeSingle();
       if (account?.role !== "student") {
-        await supabase.auth.signOut();
+        await client.auth.signOut();
         setAuthError("This sign-in is not a student account. Please use a student username.");
         return;
       }
@@ -631,5 +633,25 @@ export default function App() {
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
+    {showAuth && <div className="auth-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowAuth(false);}}>
+      <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button className="auth-close icon-button" onClick={()=>setShowAuth(false)} aria-label="Close"><X/></button>
+        <span className="eyebrow">DARASANI STUDENT ACCOUNT</span>
+        <h2 id="auth-title">{authMode==="signin"?"Welcome back":"Create your learner account"}</h2>
+        <p>{authMode==="signin"?"Sign in with your username and password to view your saved progress.":"Your account saves quiz scores, practice history and achievements."}</p>
+        <form onSubmit={handleAuthSubmit}>
+          {authMode==="signup" && <>
+            <label>Full name<input value={authFullName} onChange={e=>setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name"/></label>
+            <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
+          </>}
+          <label>Username<input value={authUsername} onChange={e=>setAuthUsername(e.target.value)} required autoComplete="username" placeholder="Enter your username" minLength={3} maxLength={30}/></label>
+          <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required autoComplete={authMode==="signin"?"current-password":"new-password"} minLength={6} placeholder="At least 6 characters"/></label>
+          {authError && <p className="auth-error" role="alert">{authError}</p>}
+          {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
+          <button className="primary-button" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signin"?"Sign in":"Create account"} <ChevronRight size={16}/></button>
+        </form>
+        <p className="auth-switch">{authMode==="signin"?"New to Darasani?":"Already registered?"} <button className="text-button" onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthError(null);setAuthMessage(null);}}>{authMode==="signin"?"Create an account":"Sign in"}</button></p>
+      </section>
+    </div>}
   </div>;
 }
