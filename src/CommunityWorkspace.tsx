@@ -199,6 +199,16 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     return () => { active = false; };
   }, [selectedSchool]);
 
+  useEffect(() => {
+    if (!selectedSchool || !isSchoolManager || !supabase) { setSchoolMembers([]); return; }
+    void supabase.from("community_school_members").select("id,user_id,school_role,membership_status")
+      .eq("school_id", selectedSchool).order("created_at", { ascending: false })
+      .then(({ data, error: memberError }) => {
+        if (memberError) setError(memberError.message);
+        setSchoolMembers((data ?? []) as typeof schoolMembers);
+      });
+  }, [selectedSchool, isSchoolManager]);
+
   const searchPeople = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || peopleQuery.trim().length < 2) return;
@@ -540,6 +550,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
           <form className="community-form" onSubmit={createSchoolPost}><h4>{isSchoolManager?"Publish an announcement":"Start a discussion"}</h4><label>Title<input required minLength={3} maxLength={180} value={postTitle} onChange={e=>setPostTitle(e.target.value)}/></label><label>Message<textarea required rows={3} maxLength={10000} value={postBody} onChange={e=>setPostBody(e.target.value)}/></label><button className="primary-button" disabled={busy}>Publish</button></form>
           {isSchoolManager&&<><form className="community-form" onSubmit={createSchoolEvent}><h4>Add a school event</h4><label>Event title<input required minLength={3} value={eventTitle} onChange={e=>setEventTitle(e.target.value)}/></label><label>Start date and time<input required type="datetime-local" value={eventStart} onChange={e=>setEventStart(e.target.value)}/></label><label>Location or venue<input value={eventLocation} onChange={e=>setEventLocation(e.target.value)} placeholder="School hall / online"/></label><button className="primary-button" disabled={busy}><CalendarDays size={15}/> Add event</button></form></>}
           <div className="community-subheading">Upcoming events</div>{schoolEvents.map(item=><article className="community-event" key={item.id}><CalendarDays size={18}/><div><strong>{item.title}</strong><span>{stamp(item.starts_at)}{item.location?" · "+item.location:""}</span></div></article>)}
+          {isSchoolManager&&<><div className="community-subheading">Membership requests</div>{schoolMembers.filter(member=>member.membership_status==="pending").map(member=><article className="community-request" key={member.id}><div><strong>{member.user_id.slice(0,8)}…</strong><span>{member.school_role} · awaiting approval</span></div><button className="community-small-button" onClick={()=>void updateSchoolMember(member.id,"active")} disabled={busy}><Check size={14}/> Approve</button></article>)}{!schoolMembers.some(member=>member.membership_status==="pending")&&<p className="community-muted">No pending membership requests.</p>}</>}
         </div>}
       </section>
       <section className="community-panel"><h3>Register a school space</h3><p className="community-muted">Only authorized school representatives should submit an official school space. Darasani administrators verify each request.</p>
