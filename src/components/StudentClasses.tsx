@@ -25,7 +25,7 @@ export default function StudentClasses({studentId}:Props){
  const join=async(e:FormEvent)=>{
   e.preventDefault();if(!supabase||busy)return;
   setBusy(true);setError("");setNotice("");
-  const {data,error}=await supabase.rpc("join_class_by_code",{p_class_code:code.trim().toUpperCase()});
+  const {error}=await supabase.rpc("join_class_by_code",{p_class_code:code.trim().toUpperCase()});
   if(error)setError(error.message);
   else{setNotice("You have joined the class successfully.");setCode("");await load();}
   setBusy(false);
