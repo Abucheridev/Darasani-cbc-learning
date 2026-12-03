@@ -163,6 +163,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       .on("postgres_changes", { event: "*", schema: "public", table: "community_friend_requests" }, () => { void loadCore().catch(e => setError(errorText(e))); })
       .on("postgres_changes", { event: "*", schema: "public", table: "community_conversation_members" }, () => { void loadCore().catch(e => setError(errorText(e))); })
       .on("postgres_changes", { event: "*", schema: "public", table: "community_conversations" }, () => { void loadCore().catch(e => setError(errorText(e))); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "community_notifications", filter: "user_id=eq." + user.id }, () => { void loadCore().catch(e => setError(errorText(e))); })
       .subscribe();
     return () => { active = false; void supabase?.removeChannel(channel); };
   }, [user, loadCore]);
@@ -212,6 +213,25 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
         setSchoolMembers((data ?? []) as typeof schoolMembers);
       });
   }, [selectedSchool, isSchoolManager]);
+
+  const openNotification = async (notification: CommunityNotification) => {
+    if (!supabase) return;
+    if (!notification.read_at) {
+      const readAt = new Date().toISOString();
+      const { error: readError } = await supabase.from("community_notifications").update({ read_at: readAt }).eq("id", notification.id);
+      if (readError) { setError(readError.message); return; }
+      setNotifications(rows => rows.map(row => row.id === notification.id ? {...row, read_at: readAt} : row));
+    }
+    if (notification.entity_type === "community_conversation" && notification.entity_id) {
+      setSelectedConversation(notification.entity_id);
+      setSection("messages");
+    } else if (notification.entity_type === "friend_request") {
+      setSection("friends");
+    } else if (notification.context_id) {
+      setSelectedSchool(notification.context_id);
+      setSection("schools");
+    }
+  };
 
   const searchPeople = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -463,10 +483,10 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     {notice && <div className="community-alert success" role="status">{notice}</div>}
     <div className="community-tabs">
       {[
-        ["messages","Messages",MessageCircle],["friends","Friends",Users],["groups","Learning groups",UserPlus],["schools","Schools",School],["safety","Safety",ShieldAlert]
+        ["messages","Messages",MessageCircle],["friends","Friends",Users],["groups","Learning groups",UserPlus],["schools","Schools",School],["notifications","Notifications",Bell],["safety","Safety",ShieldAlert]
       ].map(([id,label,Icon]) => {
         const IconComponent = Icon as typeof Users;
-        return <button key={String(id)} className={section===id?"active":""} onClick={()=>setSection(id as typeof section)}><IconComponent size={17}/>{String(label)}</button>;
+        return <button key={String(id)} className={section===id?"active":""} onClick={()=>setSection(id as typeof section)}><IconComponent size={17}/>{String(label)}{id==="notifications"&&notifications.some(item=>!item.read_at)&&<span className="community-unread-count">{notifications.filter(item=>!item.read_at).length}</span>}</button>;
       })}
     </div>
     {busy && <p className="community-muted"><RefreshCw size={14}/> Working…</p>}
