@@ -38,6 +38,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [peopleById, setPeopleById] = useState<Record<string, Person>>({});
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationPeople, setConversationPeople] = useState<Record<string, string>>({});
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -113,10 +114,20 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setSchools((schoolResult.data ?? []) as SchoolSpace[]);
     setSchoolMemberships((schoolMemberResult.data ?? []) as Array<{ school_id: string; school_role: string; membership_status: string }>);
     const ids = nextRequests.flatMap(row => [row.requester_id, row.recipient_id]);
+    let memberRowsForChats: Array<{ conversation_id: string; user_id: string }> = [];
     if (conversationIds.length) {
-      const { data: members } = await client.from("community_conversation_members").select("user_id").in("conversation_id", conversationIds);
-      ids.push(...(members ?? []).map(row => row.user_id));
+      const { data: members, error: membersError } = await client.from("community_conversation_members")
+        .select("conversation_id,user_id").in("conversation_id", conversationIds);
+      if (membersError) throw membersError;
+      memberRowsForChats = (members ?? []) as Array<{ conversation_id: string; user_id: string }>;
+      ids.push(...memberRowsForChats.map(row => row.user_id));
     }
+    const namesByConversation: Record<string, string> = {};
+    for (const conversationId of conversationIds) {
+      const other = memberRowsForChats.find(row => row.conversation_id === conversationId && row.user_id !== user.id);
+      if (other) namesByConversation[conversationId] = other.user_id;
+    }
+    setConversationPeople(namesByConversation);
     await loadPeopleForIds(ids);
   }, [user, loadPeopleForIds]);
 
@@ -250,8 +261,8 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setGroupName(""); setGroupDescription(""); setGroupClass("");
     setNotice("Learning group created. Approved learners from the linked class have been added.");
     await loadCore();
-    const group = (groups ?? []).find(item => item.id === data);
-    if (group) setSelectedConversation(group.conversation_id);
+    const { data: createdGroup } = await supabase.from("community_groups").select("conversation_id").eq("id", data).maybeSingle();
+    if (createdGroup?.conversation_id) setSelectedConversation(createdGroup.conversation_id);
     setSection("messages");
   };
 
@@ -349,8 +360,8 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     if (group) return group.name;
     const conversation = conversations.find(item => item.id === conversationId);
     if (conversation?.conversation_type === "school") return conversation.title || "School space";
-    const personId = Object.keys(peopleById).find(id => id !== user?.id && conversations.some(c => c.id === conversationId));
-    return personId ? peopleById[personId]?.full_name : "Private conversation";
+    const personId = conversationPeople[conversationId];
+    return personId ? peopleById[personId]?.full_name || "Private conversation" : "Private conversation";
   };
 
   if (!user) return <section className="community-login">
