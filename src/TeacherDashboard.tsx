@@ -3,12 +3,13 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Activity, BookOpen, Brain, Bell, Check, ChevronRight, ClipboardList, GraduationCap,
-  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings, Moon, Sun
+  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings, Moon, Sun, CreditCard
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import CommunityWorkspace from "./CommunityWorkspace";
+import BillingWorkspace from "./BillingWorkspace";
 
-type Tab = "overview" | "classes" | "assignments" | "resources" | "progress" | "assistant" | "community" | "settings";
+type Tab = "overview" | "classes" | "assignments" | "resources" | "progress" | "assistant" | "community" | "settings" | "billing";
 type ClassGroup = { id: string; name: string; description: string | null; grade: number | null; class_code: string; learning_area_id: string | null; created_at: string };
 type Member = { id: string; group_id: string; student_id: string; status: string; joined_at: string };
 type Area = { id: string; name: string; grade: number; is_published: boolean };
@@ -26,6 +27,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "assistant", label: "AI teaching assistant", icon: Brain },
   { id: "community", label: "Community", icon: Users },
   { id: "settings", label: "Profile & settings", icon: Settings },
+  { id: "billing", label: "Subscription & payments", icon: CreditCard },
 ];
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -408,6 +410,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
               <button className="primary-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button>
             </section>
           </div>}
+          {tab === "billing" && <BillingWorkspace user={user} onSignIn={() => {}} />}
           {tab === "assistant" && <div className="teacher-columns">
             <section className="teacher-panel"><span className="eyebrow">DARASANI AI</span><h3>Prepare teaching material</h3><form className="teacher-form" onSubmit={runAssistant}>
               <label>What do you need?<select value={aiAction} onChange={e=>{setAiAction(e.target.value as typeof aiAction);setAiGenerated("");}}><option value="notes">Generate lesson notes</option><option value="questions">Generate assessment questions</option><option value="improve">Improve my draft</option></select></label>
