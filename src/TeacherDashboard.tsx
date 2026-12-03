@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  Activity, BookOpen, Brain, Check, ChevronRight, ClipboardList, GraduationCap,
+  Activity, BookOpen, Brain, Bell, Check, ChevronRight, ClipboardList, GraduationCap,
   LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings, Moon, Sun
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
@@ -32,6 +32,7 @@ const messageOf = (error: unknown) => error instanceof Error ? error.message : "
 
 export default function TeacherDashboard({ user, fullName, onSignOut }: { user: User; fullName: string; onSignOut: () => void }) {
   const [tab, setTab] = useState<Tab>("overview");
+  const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
   const [classes, setClasses] = useState<ClassGroup[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
@@ -324,7 +325,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Teach. Inspire. Grow.</strong><p>Support every learner's progress.</p></div><div className="profile-row"><div className="avatar">{displayName.slice(0,1).toUpperCase()}</div><div><strong>{displayName}</strong><span>Teacher account</span></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><span className="eyebrow">DARASANI TEACHER WORKSPACE</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><button className="icon-button" onClick={() => setDarkMode(value => !value)} aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} title={darkMode ? "Switch to light theme" : "Switch to dark theme"}>{darkMode ? <Sun size={18}/> : <Moon size={18}/>}</button><button className="icon-button" onClick={() => void loadData()} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={18}/></button><button className="sign-in" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
+      <header className="topbar"><div><span className="eyebrow">DARASANI TEACHER WORKSPACE</span><h1>{tabs.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><button className="icon-button" onClick={() => setDarkMode(value => !value)} aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} title={darkMode ? "Switch to light theme" : "Switch to dark theme"}>{darkMode ? <Sun size={18}/> : <Moon size={18}/>}</button><button className="icon-button" onClick={() => { setCommunityNotificationsRequest(value => value + 1); setTab("community"); }} aria-label="Notifications" title="Community notifications"><Bell size={18}/></button><button className="icon-button" onClick={() => void loadData()} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={18}/></button><button className="sign-in" onClick={onSignOut}><LogOut size={15}/> Sign out</button></div></header>
       <div className="content teacher-content">
         {error && <div className="teacher-alert error" role="alert">{error}</div>}
         {notice && <div className="teacher-alert success" role="status"><Check size={16}/>{notice}</div>}
@@ -393,7 +394,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
           {tab === "progress" && <section className="teacher-panel"><span className="eyebrow">LEARNER REPORTS</span><h3>Student assessment progress</h3><div className="teacher-progress-summary"><div><strong>{progress.length}</strong><span>Assignment learner records</span></div><div><strong>{submittedCount}</strong><span>Submissions</span></div><div><strong>{progress.filter(p=>p.submission_status==="Not submitted").length}</strong><span>Not submitted</span></div></div>
             {!progress.length ? <p className="teacher-muted">Progress will appear here after you create a class, share its code with learners, create an assessment and assign it.</p> : <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{progress.map((row,index)=><tr key={row.attempt_id??row.student_id+row.class_id+index}><td>{row.student_name}<small>{row.student_username??row.student_id.slice(0,8)}</small></td><td>{row.class_name}</td><td>{row.assessment_title}</td><td>{row.score===null?"—":row.score+" / "+row.total_questions}</td><td>{row.submission_status}</td><td>{row.completed_at?new Date(row.completed_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
           </section>}
-          {tab === "community" && <CommunityWorkspace user={user} profile={{ id: user.id, full_name: displayName, username: null, role: "teacher", grade: null }} classes={classes.map(item => ({ id: item.id, name: item.name, grade: item.grade }))} />}
+          {tab === "community" && <CommunityWorkspace user={user} profile={{ id: user.id, full_name: displayName, username: null, role: "teacher", grade: null }} classes={classes.map(item => ({ id: item.id, name: item.name, grade: item.grade }))} showNotifications={communityNotificationsRequest} />}
           {tab === "settings" && <div className="teacher-columns">
             <section className="teacher-panel"><span className="eyebrow">TEACHER PROFILE</span><h3>Account details</h3><form className="teacher-form" onSubmit={saveProfile}>
               <label>Full name<input required value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={120}/></label>
