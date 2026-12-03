@@ -575,7 +575,7 @@ export default function App() {
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
-      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
+      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
