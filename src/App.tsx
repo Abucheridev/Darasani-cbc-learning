@@ -290,18 +290,35 @@ export default function App() {
         setPracticeLoading(false);
         return;
       }
-      const { data: questionRows, error: questionError } = await client
-        .from("questions")
-        .select("id, topic_id, question_text, question_type, options, correct_answer, explanation, difficulty")
-        .in("topic_id", topicIds)
-        .eq("is_published", true);
+      // Supabase/PostgREST can cap a response at the configured maximum row count.
+      // Fetch in pages so larger grade question banks are not silently truncated.
+      const pageSize = 500;
+      const questionRows: Omit<PracticeQuestion, "topic_title" | "subject_id" | "subject_name">[] = [];
+      let questionError: { message: string } | null = null;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await client
+          .from("questions")
+          .select("id, topic_id, question_text, question_type, options, correct_answer, explanation, difficulty")
+          .in("topic_id", topicIds)
+          .eq("is_published", true)
+          .order("created_at", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (!isMounted) return;
+        if (error) {
+          questionError = error;
+          break;
+        }
+        const batch = (data ?? []) as unknown as Omit<PracticeQuestion, "topic_title" | "subject_id" | "subject_name">[];
+        questionRows.push(...batch);
+        if (batch.length < pageSize) break;
+      }
       if (!isMounted) return;
       if (questionError) {
         setPracticeError(questionError.message);
         setPracticeQuestions([]);
       } else {
         const topicMap = new Map(topicsForGrade.map(topic => [topic.id, topic]));
-        const enriched = ((questionRows ?? []) as unknown as Omit<PracticeQuestion, "topic_title" | "subject_id" | "subject_name">[])
+        const enriched = questionRows
           .map(question => {
             const topic = topicMap.get(question.topic_id);
             return topic ? {
