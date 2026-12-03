@@ -6,8 +6,9 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import AuthModal from "./components/AuthModal";
+import TeacherDashboard from "./components/TeacherDashboard";
 
-type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
+type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "teacher";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type AccountProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
 type TutorMessage = { role: "user" | "model"; content: string };
@@ -105,6 +106,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "tutor", label: "AI learning tutor", icon: Brain },
   { id: "progress", label: "My progress", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
+  { id: "teacher", label: "Teacher dashboard", icon: GraduationCap },
 ];
 
 
@@ -504,7 +506,7 @@ export default function App() {
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
-      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
+      <nav>{nav.filter(item => item.id !== "teacher" || accountProfile?.role === "teacher").map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{accountProfile?.full_name?.charAt(0)?.toUpperCase() || "S"}</div><div><strong>{accountProfile?.full_name || "Welcome, learner"}</strong><span>{accountProfile ? accountProfile.role.replace("_", " ") : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
@@ -512,6 +514,7 @@ export default function App() {
         <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>{setGrade(e.target.value);setTutorSubjectId("");setTutorTopicId("");setTutorMessages([]);}} disabled={accountProfile?.role==="student"} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in" onClick={() => authUserId ? void supabase?.auth.signOut() : setAuthOpen(true)}>{authUserId ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
+        {page==="teacher" && (accountProfile?.role === "teacher" && authUserId ? <TeacherDashboard teacherId={authUserId} learningAreas={learningAreas}/> : <div className="empty-state"><div className="empty-icon"><GraduationCap size={32}/></div><h2>Teacher access required</h2><p>Sign in with an approved teacher account to open your teaching workspace. New teacher accounts require administrator approval.</p><button className="primary-button" onClick={()=>setAuthOpen(true)}>Teacher sign in <ChevronRight size={17}/></button></div>)}
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
           <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
           <div className="quick-grid"><button className="quick-card" onClick={()=>setPage("learn")}><div className="quick-icon green"><BookMarked/></div><strong>Explore lessons</strong><span>Notes and examples for your grade</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("practice")}><div className="quick-icon orange"><ClipboardCheck/></div><strong>Test your knowledge</strong><span>Practise with subject assessments</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("tutor")}><div className="quick-icon purple"><Brain/></div><strong>Ask the AI tutor</strong><span>Get concepts explained simply</span><ChevronRight className="quick-arrow"/></button></div>
