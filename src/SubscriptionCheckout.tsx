@@ -136,7 +136,7 @@ export default function SubscriptionCheckout({ user, fullName }: Props) {
     <div className="subscription-grid">
       <article className="subscription-plan">
         <div className="subscription-plan-icon"><CreditCard size={23}/></div>
-        <span className="eyebrow">STUDENT SUBSCRIPTION</span>
+        <span className="eyebrow">STUDENT & TEACHER SUBSCRIPTION</span>
         <div className="subscription-price">KSh 100 <span>/ 30 days</span></div>
         <p>Full access to Darasani learning resources, practice and progress features.</p>
         <ul>
