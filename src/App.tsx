@@ -224,6 +224,13 @@ export default function App() {
     setAuthBusy(false);
     if (result.error) { setAuthError(result.error.message); return; }
     if (result.data.session) {
+      const { data: account } = await supabase.from("profiles")
+        .select("role").eq("id", result.data.session.user.id).maybeSingle();
+      if (account?.role !== "student") {
+        await supabase.auth.signOut();
+        setAuthError("This sign-in is not a student account. Please use a student username.");
+        return;
+      }
       setShowAuth(false);
       setAuthPassword("");
       setAuthMessage(null);
