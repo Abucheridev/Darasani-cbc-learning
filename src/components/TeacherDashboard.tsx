@@ -52,7 +52,8 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
       supabase.from("class_groups").select("id,name,description,grade,class_code,learning_area_id,created_at").eq("teacher_id", teacherId).order("created_at",{ascending:false}),
       supabase.from("topics").select("id,title,learning_area_id").eq("is_published",true).order("title"),
       supabase.from("learning_resources").select("id",{count:"exact",head:true}).eq("author_id",teacherId),
-      supabase.from("questions").select("id,question_text,question_type,difficulty,topic_id").eq("author_id",teacherId).order("created_at",{ascending:false})
+      supabase.from("questions").select("id,question_text,question_type,difficulty,topic_id").eq("author_id",teacherId).order("created_at",{ascending:false}),
+      supabase.rpc("get_teacher_student_progress")
     ]);
     if (classResult.error) setError(classResult.error.message);
     else setClasses((classResult.data ?? []) as ClassRow[]);
