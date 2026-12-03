@@ -171,3 +171,16 @@
 .teacher-alert.success{background:#e8f6ed;color:#216b3a}
 @media(max-width:850px){.teacher-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-columns{grid-template-columns:1fr}}
 @media(max-width:560px){.teacher-heading{align-items:flex-start;flex-direction:column}.teacher-stats{grid-template-columns:1fr}.teacher-class-grid{grid-template-columns:1fr}.teacher-quick-actions{grid-template-columns:1fr 1fr}.teacher-panel{padding:15px}}
+
+.student-classes{display:flex;flex-direction:column;gap:18px}
+.student-join-form{display:flex;align-items:flex-end;gap:12px;padding:18px;background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:680px}
+.student-join-form label{display:flex;flex:1;flex-direction:column;gap:7px;font-weight:650}
+.student-join-form input{width:100%;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--background);color:var(--text);font:inherit;letter-spacing:.14em;text-transform:uppercase}
+.student-class-list{max-width:850px}
+.student-class-list h3{display:flex;align-items:center;gap:9px}
+.student-class-list article{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--surface);margin:10px 0}
+.student-class-list article span{font-size:.72rem;color:var(--muted);font-weight:750}
+.student-class-list article h4{margin:5px 0}
+.student-class-list article p{margin:0;color:var(--muted);font-size:.9rem}
+.student-class-list article strong{font-size:.85rem;color:var(--primary)}
+@media(max-width:560px){.student-join-form{align-items:stretch;flex-direction:column}}
