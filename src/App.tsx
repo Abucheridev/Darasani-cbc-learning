@@ -144,6 +144,7 @@ export default function App() {
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [accountProfile, setAccountProfile] = useState<AccountProfile | null>(null);
   const [subscriptionActive, setSubscriptionActive] = useState(false);
+  const [isDemoAccount, setIsDemoAccount] = useState(false);
   const [accessLoading, setAccessLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
   const [tutorSubjectId, setTutorSubjectId] = useState("");
@@ -161,20 +162,29 @@ export default function App() {
     let active = true;
     const loadAccount = async (userId: string | null) => {
       if (!userId) {
-        if (active) { setAuthUserId(null); setAccountProfile(null); setSubscriptionActive(false); setAccessError(null); setAccessLoading(false); }
+        if (active) { setAuthUserId(null); setAccountProfile(null); setSubscriptionActive(false); setIsDemoAccount(false); setAccessError(null); setAccessLoading(false); }
         return;
       }
       if (active) { setAuthUserId(userId); setAccessLoading(true); setAccessError(null); }
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (!active) return;
+      const demoAccess = !authError && authData.user?.id === userId && authData.user.app_metadata?.darasani_demo === true;
+      setIsDemoAccount(demoAccess);
       const { data: profile, error: profileError } = await client.from("profiles")
         .select("id, full_name, username, role, grade").eq("id", userId).maybeSingle();
       if (!active) return;
       if (profileError || !profile) {
-        setAccountProfile(null); setSubscriptionActive(false);
+        setAccountProfile(null); setSubscriptionActive(false); setIsDemoAccount(false);
         setAccessError(profileError?.message ?? "Your account profile could not be loaded.");
         setAccessLoading(false); return;
       }
       setAccountProfile(profile as AccountProfile);
       if (profile.grade) setGrade(`Grade ${profile.grade}`);
+      if (demoAccess) {
+        setSubscriptionActive(true);
+        setAccessLoading(false);
+        return;
+      }
       const { data: subscription, error: subscriptionError } = await client.from("subscriptions")
         .select("status, expires_at").eq("user_id", userId)
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -627,7 +637,7 @@ export default function App() {
           {!accessLoading && authUserId && accessError && <div className="access-card"><h3>Account verification needed</h3><p>{accessError}</p></div>}
           {!accessLoading && accountProfile?.role === "pending_teacher" && <div className="access-card"><h3>Teacher approval pending</h3><p>Your account has been created. An administrator must approve your teacher account before you can use teacher features.</p></div>}
           {!accessLoading && accountProfile && accountProfile.role !== "pending_teacher" && !["student","teacher"].includes(accountProfile.role) && <div className="access-card"><h3>Tutor access is for learners and approved teachers</h3><p>This account type does not include AI tutor access.</p></div>}
-          {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && !subscriptionActive && !accessError && <div className="access-card"><div className="empty-icon"><Brain size={30}/></div><h3>Subscription required</h3><p>AI tutor access is included with an active Darasani subscription of KSh 100 per month. Your subscription status is not currently active.</p></div>}
+          {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && !subscriptionActive && !isDemoAccount && !accessError && <div className="access-card"><div className="empty-icon"><Brain size={30}/></div><h3>Subscription required</h3><p>AI tutor access is included with an active Darasani subscription of KSh 100 per month. Your subscription status is not currently active.</p></div>}
           {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && subscriptionActive && <>
             <div className="tutor-selectors">
               <label>Learning area<select value={tutorSubjectId} onChange={event=>{setTutorSubjectId(event.target.value);setTutorTopicId("");setTutorMessages([]);setTutorError(null);}}>
