@@ -49,7 +49,7 @@ export default function AuthModal({ onClose }: Props) {
         });
         if (signUpError) throw signUpError;
         if (!data.session) {
-          setMessage("Registration received. Ask the Darasani administrator to complete the account confirmation settings before signing in.");
+          setMessage("Registration submitted. Please sign in with your new username and password.");
         } else {
           setMessage(accountType === "teacher"
             ? "Account created. Your teacher access is pending administrator approval."
