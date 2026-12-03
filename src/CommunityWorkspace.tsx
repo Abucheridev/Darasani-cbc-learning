@@ -12,7 +12,7 @@ type Person = { id: string; full_name: string; username: string | null; role: st
 type FriendRequest = { id: string; requester_id: string; recipient_id: string; status: string; created_at: string };
 type Conversation = { id: string; conversation_type: string; title: string | null; updated_at: string; school_id?: string | null };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; message_type: string; body: string | null; attachment_path: string | null; created_at: string; deleted_at: string | null };
-type Group = { id: string; conversation_id: string; owner_teacher_id: string; linked_class_group_id: string | null; name: string; description: string | null; group_type: string; visibility: string };
+type Group = { id: string; conversation_id: string; owner_teacher_id: string; linked_class_group_id: string | null; school_id?: string | null; name: string; description: string | null; group_type: string; visibility: string };
 type SchoolSpace = { id: string; name: string; slug: string; description: string | null; created_by: string; verification_status: string };
 type SchoolPost = { id: string; school_id: string; author_id: string; post_type: string; title: string; body: string; is_pinned: boolean; created_at: string };
 type SchoolEvent = { id: string; school_id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; location: string | null; meeting_url: string | null };
@@ -101,7 +101,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       client.from("community_friend_requests").select("id,requester_id,recipient_id,status,created_at")
         .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at", { ascending: false }),
       client.from("community_conversation_members").select("conversation_id,member_role,last_read_at").eq("user_id", user.id),
-      client.from("community_groups").select("id,conversation_id,owner_teacher_id,linked_class_group_id,name,description,group_type,visibility"),
+      client.from("community_groups").select("id,conversation_id,owner_teacher_id,linked_class_group_id,school_id,name,description,group_type,visibility"),
       client.from("community_schools").select("id,name,slug,description,created_by,verification_status").eq("verification_status", "verified").order("name"),
       client.from("community_school_members").select("school_id,school_role,membership_status").eq("user_id", user.id),
       client.from("community_notifications").select("id,notification_type,entity_type,entity_id,context_id,title,body,read_at,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50)
@@ -382,6 +382,22 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setSection("messages");
   };
 
+  const createSchoolGroup = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase || !selectedSchool) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: createError } = await supabase.rpc("community_create_school_group", {
+      p_school_id: selectedSchool, p_name: groupName.trim(), p_description: groupDescription.trim() || null, p_group_type: groupType
+    });
+    setBusy(false);
+    if (createError) { setError(createError.message); return; }
+    setGroupName(""); setGroupDescription("");
+    await loadCore();
+    const { data: createdGroup } = await supabase.from("community_groups").select("conversation_id").eq("id", data).maybeSingle();
+    if (createdGroup?.conversation_id) { setSelectedConversation(createdGroup.conversation_id); setSection("messages"); }
+    setNotice("School group created and active school members added.");
+  };
+
   const updateSchoolMember = async (memberId: string, status: "active" | "suspended") => {
     if (!supabase || !selectedSchool) return;
     setBusy(true); setError(""); setNotice("");
@@ -594,6 +610,10 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
           <form className="community-form" onSubmit={createSchoolPost}><h4>{isSchoolManager?"Publish an announcement":"Start a discussion"}</h4><label>Title<input required minLength={3} maxLength={180} value={postTitle} onChange={e=>setPostTitle(e.target.value)}/></label><label>Message<textarea required rows={3} maxLength={10000} value={postBody} onChange={e=>setPostBody(e.target.value)}/></label><button className="primary-button" disabled={busy}>Publish</button></form>
           {isSchoolManager&&<><form className="community-form" onSubmit={createSchoolEvent}><h4>Add a school event</h4><label>Event title<input required minLength={3} value={eventTitle} onChange={e=>setEventTitle(e.target.value)}/></label><label>Start date and time<input required type="datetime-local" value={eventStart} onChange={e=>setEventStart(e.target.value)}/></label><label>Location or venue<input value={eventLocation} onChange={e=>setEventLocation(e.target.value)} placeholder="School hall / online"/></label><button className="primary-button" disabled={busy}><CalendarDays size={15}/> Add event</button></form></>}
           <div className="community-subheading">Upcoming events</div>{schoolEvents.map(item=><article className="community-event" key={item.id}><CalendarDays size={18}/><div><strong>{item.title}</strong><span>{stamp(item.starts_at)}{item.location?" · "+item.location:""}</span></div></article>)}
+          <div className="community-subheading">School groups</div>
+          {groups.filter(group=>group.school_id===selectedSchool).map(group=><article className="community-group-card" key={group.id}><div><strong>{group.name}</strong><span>{group.group_type} · school members</span><p>{group.description}</p></div><button className="community-small-button" onClick={()=>{setSelectedConversation(group.conversation_id);setSection("messages");}}><MessageCircle size={14}/> Open group</button></article>)}
+          {!groups.some(group=>group.school_id===selectedSchool)&&<p className="community-muted">No school groups have been created yet.</p>}
+          {isSchoolManager&&<form className="community-form" onSubmit={createSchoolGroup}><h4>Create a school group</h4><label>Group name<input required minLength={3} maxLength={100} value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Debate club"/></label><label>Group type<select value={groupType} onChange={e=>setGroupType(e.target.value)}><option value="discussion">Discussion</option><option value="revision">Revision</option><option value="club">Club</option><option value="class">Class</option></select></label><label>Description<textarea rows={2} maxLength={500} value={groupDescription} onChange={e=>setGroupDescription(e.target.value)}/></label><button className="primary-button" disabled={busy||!groupName.trim()}><Plus size={15}/> Create school group</button></form>}
           {isSchoolManager&&<><div className="community-subheading">Membership requests</div>{schoolMembers.filter(member=>member.membership_status==="pending").map(member=><article className="community-request" key={member.id}><div><strong>{member.user_id.slice(0,8)}…</strong><span>{member.school_role} · awaiting approval</span></div><button className="community-small-button" onClick={()=>void updateSchoolMember(member.id,"active")} disabled={busy}><Check size={14}/> Approve</button></article>)}{!schoolMembers.some(member=>member.membership_status==="pending")&&<p className="community-muted">No pending membership requests.</p>}</>}
         </div>}
       </section>
