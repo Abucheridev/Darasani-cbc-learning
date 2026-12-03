@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
@@ -10,6 +10,7 @@ import AuthModal from "./components/AuthModal";
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type AccountProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
+type TutorMessage = { role: "user" | "model"; content: string };
 type PracticeQuestion = {
   id: string; topic_id: string; question_text: string; question_type: string;
   options: string[] | null; correct_answer: string; explanation: string | null;
@@ -145,6 +146,14 @@ export default function App() {
   const [subscriptionActive, setSubscriptionActive] = useState(false);
   const [accessLoading, setAccessLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const [tutorSubjectId, setTutorSubjectId] = useState("");
+  const [tutorTopics, setTutorTopics] = useState<{id:string;title:string}[]>([]);
+  const [tutorTopicId, setTutorTopicId] = useState("");
+  const [tutorLanguage, setTutorLanguage] = useState<"en"|"sw">("en");
+  const [tutorInput, setTutorInput] = useState("");
+  const [tutorMessages, setTutorMessages] = useState<TutorMessage[]>([]);
+  const [tutorBusy, setTutorBusy] = useState(false);
+  const [tutorError, setTutorError] = useState<string | null>(null);
 
   useEffect(() => {
     const client = supabase;
@@ -183,6 +192,77 @@ export default function App() {
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => { void loadAccount(session?.user.id ?? null); });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
+
+  useEffect(() => {
+    if (!tutorSubjectId) {
+      setTutorTopics([]);
+      setTutorTopicId("");
+      return;
+    }
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    const loadTutorTopics = async () => {
+      const { data, error } = await client.from("topics")
+        .select("id, title")
+        .eq("learning_area_id", tutorSubjectId)
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true });
+      if (!active) return;
+      if (error) {
+        setTutorTopics([]);
+        setTutorError("Could not load topics for this learning area.");
+      } else {
+        const nextTopics = (data ?? []) as {id:string;title:string}[];
+        setTutorTopics(nextTopics);
+        setTutorTopicId(current => nextTopics.some(topic => topic.id === current) ? current : "");
+      }
+    };
+    void loadTutorTopics();
+    return () => { active = false; };
+  }, [tutorSubjectId]);
+
+  const sendTutorQuestion = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const client = supabase;
+    const message = tutorInput.trim();
+    if (!client || !message || !tutorTopicId || tutorBusy) return;
+    setTutorBusy(true);
+    setTutorError(null);
+    setTutorInput("");
+    const previousHistory = tutorMessages.slice(-8);
+    setTutorMessages(current => [...current, { role: "user", content: message }]);
+    try {
+      const { data, error } = await client.functions.invoke("ai-tutor", {
+        body: {
+          message,
+          topic_id: tutorTopicId,
+          grade: Number(grade.match(/\\d+/)?.[0] ?? 6),
+          language: tutorLanguage,
+          history: previousHistory,
+        },
+      });
+      if (error) {
+        const context = (error as unknown as { context?: Response }).context;
+        if (context) {
+          try {
+            const detail = await context.clone().json();
+            throw new Error(detail?.error || error.message);
+          } catch (detailError) {
+            if (detailError instanceof Error && detailError.message !== "Unexpected end of JSON input") throw detailError;
+          }
+        }
+        throw error;
+      }
+      if (data?.error) throw new Error(String(data.error));
+      if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("The tutor did not return an answer. Please try again.");
+      setTutorMessages(current => [...current, { role: "model", content: data.reply }]);
+    } catch (cause) {
+      setTutorError(cause instanceof Error ? cause.message : "The AI tutor is temporarily unavailable. Please try again.");
+    } finally {
+      setTutorBusy(false);
+    }
+  };
 
   useEffect(() => {
     const client = supabase;
@@ -419,7 +499,7 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in" onClick={() => authUserId ? void supabase?.auth.signOut() : setAuthOpen(true)}>{authUserId ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
+        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>{setGrade(e.target.value);setTutorSubjectId("");setTutorTopicId("");setTutorMessages([]);}} disabled={accountProfile?.role==="student"} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in" onClick={() => authUserId ? void supabase?.auth.signOut() : setAuthOpen(true)}>{authUserId ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
@@ -548,7 +628,34 @@ export default function App() {
           {!accessLoading && accountProfile?.role === "pending_teacher" && <div className="access-card"><h3>Teacher approval pending</h3><p>Your account has been created. An administrator must approve your teacher account before you can use teacher features.</p></div>}
           {!accessLoading && accountProfile && accountProfile.role !== "pending_teacher" && !["student","teacher"].includes(accountProfile.role) && <div className="access-card"><h3>Tutor access is for learners and approved teachers</h3><p>This account type does not include AI tutor access.</p></div>}
           {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && !subscriptionActive && !accessError && <div className="access-card"><div className="empty-icon"><Brain size={30}/></div><h3>Subscription required</h3><p>AI tutor access is included with an active Darasani subscription of KSh 100 per month. Your subscription status is not currently active.</p></div>}
-          {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && subscriptionActive && <div className="access-card"><div className="empty-icon"><Sparkles size={30}/></div><h3>Your account is eligible</h3><p>Your subscription is active. The Gemini tutoring service is the next integration step.</p><span className="access-status">Account and subscription verified</span></div>}
+          {!accessLoading && accountProfile && ["student","teacher"].includes(accountProfile.role) && subscriptionActive && <>
+            <div className="tutor-selectors">
+              <label>Learning area<select value={tutorSubjectId} onChange={event=>{setTutorSubjectId(event.target.value);setTutorTopicId("");setTutorMessages([]);setTutorError(null);}}>
+                <option value="">Choose a learning area</option>
+                {learningAreas.filter(area=>Number(area.grade)===Number(grade.match(/\\d+/)?.[0] ?? 6)).map(area=><option key={String(area.id)} value={String(area.id)}>{String(area.name)}</option>)}
+              </select></label>
+              <label>Topic<select value={tutorTopicId} onChange={event=>{setTutorTopicId(event.target.value);setTutorMessages([]);setTutorError(null);}} disabled={!tutorSubjectId}>
+                <option value="">Choose a topic</option>
+                {tutorTopics.map(topic=><option key={topic.id} value={topic.id}>{topic.title}</option>)}
+              </select></label>
+              <label>Response language<select value={tutorLanguage} onChange={event=>setTutorLanguage(event.target.value as "en"|"sw")}><option value="en">English</option><option value="sw">Kiswahili</option></select></label>
+            </div>
+            {!tutorTopicId && <div className="access-card"><div className="empty-icon"><BookOpen size={28}/></div><h3>Choose what you are learning</h3><p>Select a learning area and topic. The tutor will use published Darasani lesson notes when they are available.</p></div>}
+            {tutorTopicId && <section className="tutor-chat">
+              <div className="tutor-chat-heading"><div><span className="eyebrow">YOUR STUDY SESSION</span><h3>{tutorTopics.find(topic=>topic.id===tutorTopicId)?.title}</h3></div><button className="text-button" type="button" onClick={()=>{setTutorMessages([]);setTutorError(null);}}>New conversation</button></div>
+              <div className="tutor-messages" aria-live="polite">
+                {tutorMessages.length===0 && <div className="tutor-welcome"><div className="empty-icon"><Brain size={28}/></div><strong>What would you like help understanding?</strong><p>Ask a question, request an example, or tell me which part is confusing.</p></div>}
+                {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message tutor"}><span>{item.role==="user"?"You":"Darasani tutor"}</span><p>{item.content}</p></article>)}
+                {tutorBusy && <article className="tutor-message tutor"><span>Darasani tutor</span><p>Thinking through your question…</p></article>}
+              </div>
+              {tutorError && <p className="tutor-error" role="alert">{tutorError}</p>}
+              <form className="tutor-compose" onSubmit={sendTutorQuestion}>
+                <textarea value={tutorInput} onChange={event=>setTutorInput(event.target.value)} maxLength={1500} rows={3} placeholder="Ask your tutor a question…" aria-label="Your question" />
+                <div><span>{tutorInput.length}/1500</span><button className="primary-button" type="submit" disabled={tutorBusy||!tutorInput.trim()}>{tutorBusy?"Please wait…":"Ask tutor"} <ChevronRight size={16}/></button></div>
+              </form>
+              <p className="tutor-disclaimer">Use your textbook, class notes and independent research too. Ask your teacher when you need further clarification.</p>
+            </section>}
+          </>}
         </section>}
         {page==="progress"&&<div className="empty-state"><div className="empty-icon"><Trophy size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your progress starts here</h2><p>Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
         {page==="community"&&<div className="empty-state"><div className="empty-icon"><Users size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>A community that helps you grow</h2><p>Connect with teachers and fellow learners through subject discussions and guided learning groups.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
