@@ -64,6 +64,10 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [reportTarget, setReportTarget] = useState<{ id: string; type: string; userId?: string } | null>(null);
   const [reportReason, setReportReason] = useState("harassment");
   const [reportDetails, setReportDetails] = useState("");
+  const [isModerator, setIsModerator] = useState(false);
+  const [moderationReports, setModerationReports] = useState<Array<{id:string;reported_user_id:string|null;content_type:string|null;content_id:string|null;reason:string;details:string|null;status:string;created_at:string}>>([]);
+  const [pendingSchools, setPendingSchools] = useState<SchoolSpace[]>([]);
+  const [schoolMembers, setSchoolMembers] = useState<Array<{id:string;user_id:string;school_role:string;membership_status:string}>>([]);
 
   const currentGroup = useMemo(() => groups.find(group => group.conversation_id === selectedConversation), [groups, selectedConversation]);
   const currentSchool = useMemo(() => schools.find(school => school.id === selectedSchool), [schools, selectedSchool]);
@@ -113,6 +117,21 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setGroups(groupRows);
     setSchools((schoolResult.data ?? []) as SchoolSpace[]);
     setSchoolMemberships((schoolMemberResult.data ?? []) as Array<{ school_id: string; school_role: string; membership_status: string }>);
+    const { data: moderatorFlag } = await client.rpc("community_is_moderator");
+    setIsModerator(Boolean(moderatorFlag));
+    if (moderatorFlag) {
+      const [reports, pending] = await Promise.all([
+        client.from("user_reports").select("id,reported_user_id,content_type,content_id,reason,details,status,created_at").order("created_at", { ascending: false }).limit(100),
+        client.from("community_schools").select("id,name,slug,description,created_by,verification_status").eq("verification_status", "pending").order("created_at")
+      ]);
+      if (reports.error) throw reports.error;
+      if (pending.error) throw pending.error;
+      setModerationReports((reports.data ?? []) as typeof moderationReports);
+      setPendingSchools((pending.data ?? []) as SchoolSpace[]);
+    } else {
+      setModerationReports([]);
+      setPendingSchools([]);
+    }
     const ids = nextRequests.flatMap(row => [row.requester_id, row.recipient_id]);
     let memberRowsForChats: Array<{ conversation_id: string; user_id: string }> = [];
     if (conversationIds.length) {
@@ -297,6 +316,59 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setBusy(false);
     if (joinError) setError(joinError.message);
     else { setNotice("Membership request sent to the school administrators."); await loadCore(); }
+  };
+
+  const openSchoolChat = async (schoolId: string) => {
+    if (!supabase) return;
+    setBusy(true); setError("");
+    const { data, error: openError } = await supabase.rpc("community_open_school_conversation", { p_school_id: schoolId });
+    setBusy(false);
+    if (openError) { setError(openError.message); return; }
+    await loadCore();
+    setSelectedConversation(String(data));
+    setSection("messages");
+  };
+
+  const updateSchoolMember = async (memberId: string, status: "active" | "suspended") => {
+    if (!supabase || !selectedSchool) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("community_school_members")
+      .update({ membership_status: status, joined_at: status === "active" ? new Date().toISOString() : null })
+      .eq("id", memberId);
+    setBusy(false);
+    if (updateError) setError(updateError.message);
+    else {
+      setNotice(status === "active" ? "School membership approved." : "School membership suspended.");
+      const { data } = await supabase.from("community_school_members").select("id,user_id,school_role,membership_status").eq("school_id", selectedSchool);
+      setSchoolMembers((data ?? []) as typeof schoolMembers);
+    }
+  };
+
+  const updateReportStatus = async (reportId: string, status: "reviewing" | "resolved" | "dismissed") => {
+    if (!supabase || !isModerator) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("user_reports").update({ status }).eq("id", reportId);
+    setBusy(false);
+    if (updateError) setError(updateError.message);
+    else {
+      setNotice("Moderation report updated and audit logged.");
+      setModerationReports(rows => rows.map(row => row.id === reportId ? {...row, status} : row));
+    }
+  };
+
+  const verifySchool = async (schoolId: string, status: "verified" | "rejected") => {
+    if (!supabase || !isModerator) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("community_schools").update({
+      verification_status: status, verified_by: user?.id, verified_at: status === "verified" ? new Date().toISOString() : null
+    }).eq("id", schoolId);
+    setBusy(false);
+    if (updateError) setError(updateError.message);
+    else {
+      setNotice(status === "verified" ? "School space verified." : "School registration rejected.");
+      setPendingSchools(rows => rows.filter(row => row.id !== schoolId));
+      await loadCore();
+    }
   };
 
   const createSchoolPost = async (event: FormEvent<HTMLFormElement>) => {
