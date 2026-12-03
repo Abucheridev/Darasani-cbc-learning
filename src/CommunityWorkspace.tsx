@@ -581,6 +581,14 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
         <form className="community-form" onSubmit={createSchool}><label>Official school name<input required minLength={3} maxLength={180} value={schoolName} onChange={e=>setSchoolName(e.target.value)} placeholder="Full registered school name"/></label><label>School description<textarea rows={3} maxLength={1000} value={schoolDescription} onChange={e=>setSchoolDescription(e.target.value)} placeholder="Location and brief official description"/></label><button className="primary-button" disabled={busy}><School size={15}/> Submit for verification</button></form>
       </section>
     </div>}
+    {section === "notifications" && <section className="community-panel"><div className="community-panel-heading"><h3>Your notifications</h3><span className="community-muted">{notifications.filter(item=>!item.read_at).length} unread</span></div>
+      {!notifications.length&&<p className="community-muted">You are all caught up. Friend requests, messages and school updates will appear here.</p>}
+      {notifications.map(item=><button key={item.id} className={item.read_at?"community-notification":"community-notification unread"} onClick={()=>void openNotification(item)}>
+        <span className="community-notification-icon">{item.notification_type==="new_message"?<MessageCircle size={16}/>:item.notification_type.startsWith("school")?<School size={16}/>:<Bell size={16}/>}</span>
+        <span className="community-notification-copy"><strong>{item.title}</strong><span>{item.body||"Open to view this update."}</span><time>{stamp(item.created_at)}</time></span>
+        {!item.read_at&&<i/>}
+      </button>)}
+    </section>}
     {section === "safety" && <div className="community-columns">
       <section className="community-panel"><h3>Community safety</h3><p>Darasani expects respectful, age-appropriate communication. Do not share passwords, private contact details, inappropriate images or harmful content.</p><ul className="community-safety-list"><li>Report harassment, bullying, impersonation, spam or unsafe content.</li><li>Only message accepted friends or members of approved groups and school spaces.</li><li>Keep conversations focused on learning and treat other members respectfully.</li><li>Administrators may review reports and take action under Darasani's community rules.</li></ul></section>
       <section className="community-panel"><h3>Submit a report</h3><p className="community-muted">Use the Report link beside a message, group or school post to submit a specific concern. Reports are private and visible to you and authorized moderators.</p>
