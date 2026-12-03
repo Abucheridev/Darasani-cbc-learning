@@ -16,7 +16,7 @@ type LessonBlock =
   | { kind: "paragraph" | "dialogue"; lines: string[] };
 
 function renderInlineFormatting(text: string) {
-  return text.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) =>
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**")
       ? <strong key={index}>{part.slice(2, -2)}</strong>
       : part
@@ -31,7 +31,7 @@ function renderLessonContent(content: string) {
     .filter(lines => lines.length > 0)
     .map((lines): LessonBlock => {
       const text = lines.join(" ");
-      const markdownHeading = lines.length === 1 ? text.match(/^(#{1,6})\\s+(.+)$/) : null;
+      const markdownHeading = lines.length === 1 ? text.match(/^(#{1,6})\s+(.+)$/) : null;
       if (markdownHeading) {
         return markdownHeading[1].length <= 2
           ? { kind: "heading", text: markdownHeading[2] }
@@ -45,24 +45,24 @@ function renderLessonContent(content: string) {
         /[A-ZÀ-Ý]{3}/.test(text);
       if (isUppercaseHeading) return { kind: "heading", text };
 
-      if (lines.length === 1 && /^(?:[A-Z]\\.|[ivx]+\\.)\\s+/.test(text)) {
+      if (lines.length === 1 && /^(?:[A-Z]\.|[ivx]+\.)\s+/.test(text)) {
         return { kind: "subheading", text };
       }
 
-      const isBullet = lines.every(line => /^(?:•|[-–])\\s+/.test(line));
+      const isBullet = lines.every(line => /^(?:•|[-–])\s+/.test(line));
       if (isBullet) return {
         kind: "bullets",
-        lines: lines.map(line => line.replace(/^(?:•|[-–])\\s+/, "")),
+        lines: lines.map(line => line.replace(/^(?:•|[-–])\s+/, "")),
       };
 
-      const isNumbered = lines.every(line => /^\\d+[.)]\\s+/.test(line));
+      const isNumbered = lines.every(line => /^\d+[.)]\s+/.test(line));
       if (isNumbered) return {
         kind: "numbers",
-        lines: lines.map(line => line.replace(/^\\d+[.)]\\s+/, "")),
+        lines: lines.map(line => line.replace(/^\d+[.)]\s+/, "")),
       };
 
       const isDialogue = lines.length > 1 &&
-        lines.every(line => /^[^:：]{1,35}[:：]\\s*/.test(line));
+        lines.every(line => /^[^:：]{1,35}[:：]\s*/.test(line));
       return { kind: isDialogue ? "dialogue" : "paragraph", lines };
     });
 
