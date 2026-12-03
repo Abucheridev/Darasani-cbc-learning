@@ -149,8 +149,15 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
   ] as const;
 
   return <section className="teacher-dashboard">
-    <div className="teacher-heading"><div><span className="eyebrow">TEACHER WORKSPACE</span><h2>Teaching dashboard</h2><p>Plan lessons, organise your classes and help learners make progress.</p></div><button className="primary-button" onClick={()=>setTab("classes")}><Plus size={17}/> Create a class</button></div>
-    <div className="teacher-tabs">{navItems.map(item=><button key={item.id} className={tab===item.id?"active":""} onClick={()=>setTab(item.id)}><item.icon size={17}/>{item.label}</button>)}</div>
+    <div className="teacher-layout">
+      <aside className="teacher-sidebar" aria-label="Teacher workspace navigation">
+        <div className="teacher-sidebar-brand"><span className="teacher-sidebar-mark"><GraduationCap size={21}/></span><div><strong>Darasani</strong><small>TEACHER WORKSPACE</small></div></div>
+        <span className="teacher-nav-label">WORKSPACE</span>
+        <nav className="teacher-tabs" aria-label="Workspace menu">{navItems.filter(item=>item.id!=="ai").map(item=><button type="button" key={item.id} className={tab===item.id?"active":""} aria-current={tab===item.id?"page":undefined} onClick={()=>setTab(item.id)}><item.icon size={18}/><span>{item.label}</span></button>)}</nav>
+        <div className="teacher-sidebar-bottom"><span className="teacher-nav-label">ASSISTANT</span><button type="button" className={`teacher-ai-nav ${tab==="ai"?"active":""}`} aria-current={tab==="ai"?"page":undefined} onClick={()=>setTab("ai")}><Sparkles size={18}/><span>Darasani AI</span><small>Teaching assistant</small></button></div>
+      </aside>
+      <main className="teacher-main">
+        <div className="teacher-heading"><div><span className="eyebrow">TEACHER WORKSPACE</span><h2>{navItems.find(item=>item.id===tab)?.label ?? "Teaching dashboard"}</h2><p>{tab==="overview"?"Plan lessons, organise your classes and help learners make progress.":tab==="ai"?"Create teaching materials with your AI assistant.":"Manage your teaching activities in one place."}</p></div>{tab!=="ai"&&<button className="primary-button" onClick={()=>setTab("classes")}><Plus size={17}/> Create a class</button>}</div>
     {error&&<p className="teacher-alert error" role="alert">{error}</p>}
     {notice&&<p className="teacher-alert success" role="status">{notice}</p>}
     {loading?<p className="teacher-muted">Loading your teaching workspace…</p>:<>
@@ -220,5 +227,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
         <div className="teacher-panel"><h3>Assessment guidance</h3><ul className="teacher-guidance"><li>Use questions that match the selected learning area and grade.</li><li>Set a due date when the work should be completed by a particular time.</li><li>Only learners enrolled in the selected class can see its assignment.</li><li>Review learner results after they submit their attempts.</li></ul></div>
       </div>}
     </>}
+      </main>
+    </div>
   </section>;
 }
