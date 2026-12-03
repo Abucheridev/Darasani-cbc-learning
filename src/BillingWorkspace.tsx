@@ -47,10 +47,11 @@ export default function BillingWorkspace({ user, onSignIn }: Props) {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!supabase || !user || !checkoutRequestId || paymentState !== "pending") return;
+    const client = supabase;
+    if (!client || !user || !checkoutRequestId || paymentState !== "pending") return;
     let active = true;
     const checkPayment = async () => {
-      const { data, error } = await supabase.from("payments")
+      const { data, error } = await client.from("payments")
         .select("status, transaction_reference, result_description")
         .eq("checkout_request_id", checkoutRequestId)
         .eq("user_id", user.id)
