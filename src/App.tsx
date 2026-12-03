@@ -158,6 +158,8 @@ export default function App() {
   const [progressError, setProgressError] = useState<string | null>(null);
   const [progressVersion, setProgressVersion] = useState(0);
   const [practiceSaveError, setPracticeSaveError] = useState<string | null>(null);
+  const [practiceSaving, setPracticeSaving] = useState(false);
+  const [sessionSaved, setSessionSaved] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -205,6 +207,35 @@ export default function App() {
     return () => { mounted = false; };
   }, [page, user, progressVersion]);
 
+  useEffect(() => {
+    const client = supabase;
+    if (!sessionFinished || !user || !client || !practiceSubjectId || sessionSaved) return;
+    let active = true;
+    const saveResult = async () => {
+      setPracticeSaving(true);
+      const { error } = await client.from("student_practice_attempts").insert({
+        student_id: user.id,
+        grade: Number(grade.match(/\d+/)?.[0] ?? 6),
+        learning_area_id: practiceSubjectId,
+        topic_id: practiceTopicId || null,
+        mode: practiceMode,
+        score,
+        total_questions: sessionQuestions.length,
+        started_at: sessionStartedAt,
+        completed_at: new Date().toISOString()
+      });
+      if (!active) return;
+      if (error) setPracticeSaveError("Your result is shown, but could not be saved: " + error.message);
+      else {
+        setSessionSaved(true);
+        setProgressVersion(value => value + 1);
+      }
+      setPracticeSaving(false);
+    };
+    void saveResult();
+    return () => { active = false; };
+  }, [sessionFinished, user, sessionSaved, practiceSubjectId, practiceTopicId, practiceMode, score, sessionQuestions, sessionStartedAt, grade]);
+
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const client = supabase;
@@ -243,21 +274,6 @@ export default function App() {
 
   const completePracticeSession = async () => {
     setPracticeSaveError(null);
-    if (user && supabase && practiceSubjectId) {
-      const { error } = await supabase.from("student_practice_attempts").insert({
-        student_id: user.id,
-        grade: Number(grade.match(/\d+/)?.[0] ?? 6),
-        learning_area_id: practiceSubjectId,
-        topic_id: practiceTopicId || null,
-        mode: practiceMode,
-        score,
-        total_questions: sessionQuestions.length,
-        started_at: sessionStartedAt,
-        completed_at: new Date().toISOString()
-      });
-      if (error) setPracticeSaveError("Your result is shown, but could not be saved: " + error.message);
-      else setProgressVersion(value => value + 1);
-    }
     setSessionFinished(true);
   };
 
@@ -607,7 +623,7 @@ export default function App() {
           {practiceError&&<p className="practice-error" role="alert">Could not load questions: {practiceError}</p>}
           {!practiceLoading&&!practiceError&&<div className="practice-summary"><strong>{practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId)).length} questions available</strong><span>{practiceMode==="quiz"?"A quiz selects up to 10 questions at random.":"Practice lets you work through the available questions."}</span></div>}
           {!practiceLoading&&!practiceError&&<aside className="study-guidance"><strong>Learn beyond the app</strong><p>Use these questions to practise and check your understanding. If a topic is difficult, revisit your textbook and class notes, research it using reliable sources, and ask your teacher for clarification. Darasani supports your learning; it does not replace books, independent research or classroom teaching.</p></aside>}
-          {!practiceLoading&&!practiceError&&!sessionQuestions.length&&<div className="practice-start"><div className="empty-icon"><ClipboardCheck size={30}/></div><h3>{practiceSubjectId?"Ready to begin?":"Choose a subject"}</h3><p>{practiceSubjectId?"Questions are selected from the published topic question bank.":"There are no published questions for this grade yet."}</p><button className="primary-button" disabled={!practiceSubjectId||!practiceQuestions.some(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId))} onClick={()=>{const pool=practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId));const shuffled=[...pool].sort(()=>Math.random()-.5);setSessionQuestions(practiceMode==="quiz"?shuffled.slice(0,10):shuffled);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);setScore(0);setSessionStartedAt(new Date().toISOString());setPracticeSaveError(null);setSessionFinished(false);}}>Start {practiceMode==="quiz"?"quiz":"practice"} <ChevronRight size={16}/></button></div>}
+          {!practiceLoading&&!practiceError&&!sessionQuestions.length&&<div className="practice-start"><div className="empty-icon"><ClipboardCheck size={30}/></div><h3>{practiceSubjectId?"Ready to begin?":"Choose a subject"}</h3><p>{practiceSubjectId?"Questions are selected from the published topic question bank.":"There are no published questions for this grade yet."}</p><button className="primary-button" disabled={!practiceSubjectId||!practiceQuestions.some(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId))} onClick={()=>{const pool=practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId));const shuffled=[...pool].sort(()=>Math.random()-.5);setSessionQuestions(practiceMode==="quiz"?shuffled.slice(0,10):shuffled);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);setScore(0);setSessionStartedAt(new Date().toISOString());setPracticeSaveError(null);setPracticeSaving(false);setSessionSaved(false);setSessionFinished(false);}}>Start {practiceMode==="quiz"?"quiz":"practice"} <ChevronRight size={16}/></button></div>}
           {!!sessionQuestions.length&&!sessionFinished&&(()=>{const question=sessionQuestions[questionIndex];const isShort=question.question_type==="short_answer"||question.question_type==="fill_blank";const isCorrect=answerValue.trim().toLowerCase()===question.correct_answer.trim().toLowerCase();return <article className="question-card">
             <div className="question-meta"><span>{question.subject_name} · {question.topic_title}</span><span>{question.difficulty}</span><span>Question {questionIndex+1} of {sessionQuestions.length}</span></div>
             <div className="question-progress"><span style={{width:`${((questionIndex+1)/sessionQuestions.length)*100}%`}}/></div>
@@ -615,7 +631,7 @@ export default function App() {
             {question.options?.length?<div className="answer-options">{question.options.map(option=><button key={option} className={answerValue===option?"chosen":""} disabled={answerChecked} onClick={()=>setAnswerValue(option)}>{option}</button>)}</div>:<input className="written-answer" value={answerValue} disabled={answerChecked} onChange={e=>setAnswerValue(e.target.value)} placeholder={question.question_type==="fill_blank"?"Type the missing word…":"Write your answer…"}/>}
             {!answerChecked?<button className="primary-button" disabled={!answerValue.trim()} onClick={()=>{setAnswerChecked(true);if(isCorrect)setScore(v=>v+1);}}>Check answer <ChevronRight size={16}/></button>:<div className={isCorrect?"answer-feedback correct":"answer-feedback incorrect"}><strong>{isCorrect?"Correct!":isShort?"Compare your response":"Not quite. Keep learning."}</strong><p><b>Answer:</b> {question.correct_answer}</p>{question.explanation&&<p>{question.explanation}</p>}<button className="primary-button" onClick={()=>{if(questionIndex+1>=sessionQuestions.length){void completePracticeSession();}else{setQuestionIndex(v=>v+1);setAnswerValue("");setAnswerChecked(false);}}}>{questionIndex+1>=sessionQuestions.length?"See results":"Next question"} <ChevronRight size={16}/></button></div>}
           </article>;})()}
-          {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong>{user?<p>{practiceSaveError || "Your result has been saved to My Progress."}</p>:<p><button className="text-button" onClick={()=>{setAuthMode("signup");setShowAuth(true);}}>Create an account</button> to save this result and track your improvement.</p>}<button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
+          {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong>{user?<p>{practiceSaveError || (practiceSaving ? "Saving your result…" : sessionSaved ? "Your result has been saved to My Progress." : "Preparing to save your result…")}</p>:<p><button className="text-button" onClick={()=>{setAuthMode("signup");setShowAuth(true);}}>Create an account</button> to save this result and track your improvement.</p>}<button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
         </section>}
         {page==="progress" ? <section className="progress-workspace">
           {!user ? <div className="empty-state"><div className="empty-icon"><Trophy size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your progress starts here</h2><p>Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.</p><div className="progress-actions"><button className="primary-button" onClick={()=>{setAuthMode("signup");setAuthError(null);setShowAuth(true);}}>Create learner account <ChevronRight size={17}/></button><button className="text-button" onClick={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}}>Already have an account? Sign in</button></div></div> :
