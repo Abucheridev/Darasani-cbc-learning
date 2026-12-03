@@ -69,7 +69,6 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [pendingSchools, setPendingSchools] = useState<SchoolSpace[]>([]);
   const [schoolMembers, setSchoolMembers] = useState<Array<{id:string;user_id:string;school_role:string;membership_status:string}>>([]);
 
-  const currentGroup = useMemo(() => groups.find(group => group.conversation_id === selectedConversation), [groups, selectedConversation]);
   const currentSchool = useMemo(() => schools.find(school => school.id === selectedSchool), [schools, selectedSchool]);
   const currentMembership = useMemo(() => schoolMemberships.find(item => item.school_id === selectedSchool), [schoolMemberships, selectedSchool]);
   const isSchoolManager = !!currentSchool && (
