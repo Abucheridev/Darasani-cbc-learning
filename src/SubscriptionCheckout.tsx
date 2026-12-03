@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { CreditCard, RefreshCw, ShieldCheck, Smartphone, Clock3, CheckCircle2, AlertCircle } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
@@ -99,7 +100,7 @@ export default function SubscriptionCheckout({ user, fullName }: Props) {
     return () => window.clearInterval(timer);
   }, [checkoutId, checkPayment]);
 
-  const startPayment = async (event: React.FormEvent<HTMLFormElement>) => {
+  const startPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || busy) return;
     setBusy(true);
