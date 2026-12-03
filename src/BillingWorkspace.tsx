@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { AlertCircle, CheckCircle2, Clock3, CreditCard, LoaderCircle, Smartphone } from "lucide-react";
 import { supabase } from "./lib/supabase";
@@ -73,7 +73,7 @@ export default function BillingWorkspace({ user, onSignIn }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, checkoutRequestId, paymentState]);
 
-  const startPayment = async (event: React.FormEvent<HTMLFormElement>) => {
+  const startPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !user || paymentState === "starting" || paymentState === "pending") return;
     const normalized = phone.replace(/[\s-]/g, "");
@@ -109,7 +109,7 @@ export default function BillingWorkspace({ user, onSignIn }: Props) {
     }
   };
 
-  const active = subscription?.status === "active" && (!subscription.expires_at || new Date(subscription.expires_at).getTime() > Date.now());
+  const active = (subscription?.status === "active" || subscription?.status === "grace_period") && (!subscription.expires_at || new Date(subscription.expires_at).getTime() > Date.now());
   const pending = paymentState === "pending";
 
   return <section className="billing-workspace">
