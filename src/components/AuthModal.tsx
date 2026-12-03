@@ -18,7 +18,8 @@ export default function AuthModal({ onClose }: Props) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  if (!supabase) return null;
+  const client = supabase;
+  if (!client) return null;
 
   const accountEmail = accountType === "student"
     ? studentEmail(username)
@@ -34,7 +35,7 @@ export default function AuthModal({ onClose }: Props) {
         if (accountType === "student" && !/^[a-zA-Z0-9_]{3,24}$/.test(username.trim())) {
           throw new Error("Choose a username with 3–24 letters, numbers or underscores.");
         }
-        const { data, error: signUpError } = await supabase.auth.signUp({
+        const { data, error: signUpError } = await client.auth.signUp({
           email: accountEmail,
           password,
           options: {
@@ -55,7 +56,7 @@ export default function AuthModal({ onClose }: Props) {
             : "Your learner account has been created.");
         }
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
+        const { error: signInError } = await client.auth.signInWithPassword({
           email: accountEmail,
           password,
         });
