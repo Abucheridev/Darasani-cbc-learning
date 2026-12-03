@@ -7,6 +7,7 @@ import {
   Languages, Moon, Sun, Award, LogOut, RefreshCw
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import TeacherDashboard from "./TeacherDashboard";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
@@ -144,6 +145,7 @@ export default function App() {
   const [sessionStartedAt, setSessionStartedAt] = useState(new Date().toISOString());
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [authAccountType, setAuthAccountType] = useState<"student" | "teacher">("student");
@@ -180,13 +182,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase || !user) { setProfile(null); return; }
+    if (!supabase || !user) { setProfile(null); setProfileLoading(false); return; }
     let mounted = true;
+    setProfile(null);
+    setProfileLoading(true);
     void supabase.from("profiles").select("id, full_name, username, role, grade")
       .eq("id", user.id).maybeSingle().then(({ data }) => {
-        if (!mounted || !data) return;
-        setProfile(data as StudentProfile);
-        if (data.grade) setGrade("Grade " + data.grade);
+        if (!mounted) return;
+        if (data) {
+          setProfile(data as StudentProfile);
+          if (data.grade) setGrade("Grade " + data.grade);
+        }
+        setProfileLoading(false);
       });
     return () => { mounted = false; };
   }, [user]);
@@ -554,6 +561,13 @@ export default function App() {
     [learningAreas, search, grade]
   );
   const title = nav.find(n => n.id === page)?.label ?? "Overview";
+
+  if (user && profileLoading) {
+    return <div className="app"><div className="teacher-loading">Loading your Darasani account…</div></div>;
+  }
+  if (user && profile?.role === "teacher") {
+    return <TeacherDashboard user={user} fullName={profile.full_name || user.email || "Teacher"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
+  }
 
   return <div className={dark ? "app dark" : "app"}>
     <aside className={menu ? "sidebar open" : "sidebar"}>
