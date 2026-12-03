@@ -4,7 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun, Award, LogOut, RefreshCw, X
+  Languages, Moon, Sun, Award, LogOut, RefreshCw
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
