@@ -266,7 +266,7 @@ export default function App() {
     const loadPracticeQuestions = async () => {
       setPracticeLoading(true);
       setPracticeError(null);
-      const gradeNumber = Number(grade.match(/\\d+/)?.[0] ?? 6);
+      const gradeNumber = Number(grade.match(/\d+/)?.[0] ?? 6);
       const { data: topicRows, error: topicError } = await client
         .from("topics")
         .select("id, title, learning_area_id, learning_areas!inner(id, name, grade, is_published)")
