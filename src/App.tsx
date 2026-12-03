@@ -15,6 +15,14 @@ type LessonBlock =
   | { kind: "bullets" | "numbers"; lines: string[] }
   | { kind: "paragraph" | "dialogue"; lines: string[] };
 
+function renderInlineFormatting(text: string) {
+  return text.split(/(\\*\\*[^*]+\\*\\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  );
+}
+
 function renderLessonContent(content: string) {
   const blocks = content
     .replace(/\r\n/g, "\n")
@@ -23,6 +31,13 @@ function renderLessonContent(content: string) {
     .filter(lines => lines.length > 0)
     .map((lines): LessonBlock => {
       const text = lines.join(" ");
+      const markdownHeading = lines.length === 1 ? text.match(/^(#{1,6})\\s+(.+)$/) : null;
+      if (markdownHeading) {
+        return markdownHeading[1].length <= 2
+          ? { kind: "heading", text: markdownHeading[2] }
+          : { kind: "subheading", text: markdownHeading[2] };
+      }
+
       const isUppercaseHeading = lines.length === 1 &&
         text.length <= 110 &&
         /[A-ZÀ-Ý]/.test(text) &&
@@ -30,46 +45,48 @@ function renderLessonContent(content: string) {
         /[A-ZÀ-Ý]{3}/.test(text);
       if (isUppercaseHeading) return { kind: "heading", text };
 
-      if (lines.length === 1 && /^(?:[A-Z]\.|[ivx]+\.)\s+/.test(text)) {
+      if (lines.length === 1 && /^(?:[A-Z]\\.|[ivx]+\\.)\\s+/.test(text)) {
         return { kind: "subheading", text };
       }
 
-      const isBullet = lines.every(line => /^(?:•|[-–])\s+/.test(line));
+      const isBullet = lines.every(line => /^(?:•|[-–])\\s+/.test(line));
       if (isBullet) return {
         kind: "bullets",
-        lines: lines.map(line => line.replace(/^(?:•|[-–])\s+/, "")),
+        lines: lines.map(line => line.replace(/^(?:•|[-–])\\s+/, "")),
       };
 
-      const isNumbered = lines.every(line => /^\d+[.)]\s+/.test(line));
+      const isNumbered = lines.every(line => /^\\d+[.)]\\s+/.test(line));
       if (isNumbered) return {
         kind: "numbers",
-        lines: lines.map(line => line.replace(/^\d+[.)]\s+/, "")),
+        lines: lines.map(line => line.replace(/^\\d+[.)]\\s+/, "")),
       };
 
       const isDialogue = lines.length > 1 &&
-        lines.every(line => /^[^:：]{1,35}[:：]\s*/.test(line));
+        lines.every(line => /^[^:：]{1,35}[:：]\\s*/.test(line));
       return { kind: isDialogue ? "dialogue" : "paragraph", lines };
     });
 
   return blocks.map((block, index) => {
     if (block.kind === "heading") {
-      return <h4 className="lesson-section-heading" key={index}>{block.text}</h4>;
+      return <h4 className="lesson-section-heading" key={index}>{renderInlineFormatting(block.text)}</h4>;
     }
     if (block.kind === "subheading") {
-      return <h5 className="lesson-subheading" key={index}>{block.text}</h5>;
+      return <h5 className="lesson-subheading" key={index}>{renderInlineFormatting(block.text)}</h5>;
     }
     if (block.kind === "bullets" || block.kind === "numbers") {
       const List = block.kind === "bullets" ? "ul" : "ol";
       return <List className="lesson-list-items" key={index}>
-        {block.lines.map((line, itemIndex) => <li key={itemIndex}>{line}</li>)}
+        {block.lines.map((line, itemIndex) => <li key={itemIndex}>{renderInlineFormatting(line)}</li>)}
       </List>;
     }
     if (block.kind === "dialogue") {
       return <div className="lesson-dialogue" key={index}>
-        {block.lines.map((line, lineIndex) => <p key={lineIndex}>{line}</p>)}
+        {block.lines.map((line, lineIndex) => <p key={lineIndex}>{renderInlineFormatting(line)}</p>)}
       </div>;
     }
-    return <p className="lesson-paragraph" key={index}>{block.lines.join(" ")}</p>;
+    return <p className="lesson-paragraph" key={index}>
+      {block.lines.map((line, lineIndex) => <span key={lineIndex}>{lineIndex > 0 ? " " : ""}{renderInlineFormatting(line)}</span>)}
+    </p>;
   });
 }
 
