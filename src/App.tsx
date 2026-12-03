@@ -113,7 +113,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 
 export default function App() {
   const [page, setPage] = useState<Page>("home");
-  const [communityNotificationsOpen, setCommunityNotificationsOpen] = useState(false);
+  const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
   const [grade, setGrade] = useState("Grade 6");
   const [search, setSearch] = useState("");
   const [dark, setDark] = useState(false);
@@ -575,12 +575,12 @@ export default function App() {
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
-      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setCommunityNotificationsOpen(false);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
+      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsOpen(true);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
+        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
@@ -735,7 +735,7 @@ export default function App() {
               </form>
             </>}
           </>}
-        </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsOpen} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
+        </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
