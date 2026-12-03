@@ -237,7 +237,7 @@ export default function App() {
         body: {
           message,
           topic_id: tutorTopicId,
-          grade: Number(grade.match(/\\d+/)?.[0] ?? 6),
+          grade: Number(grade.match(/\d+/)?.[0] ?? 6),
           language: tutorLanguage,
           history: previousHistory,
         },
@@ -632,7 +632,7 @@ export default function App() {
             <div className="tutor-selectors">
               <label>Learning area<select value={tutorSubjectId} onChange={event=>{setTutorSubjectId(event.target.value);setTutorTopicId("");setTutorMessages([]);setTutorError(null);}}>
                 <option value="">Choose a learning area</option>
-                {learningAreas.filter(area=>Number(area.grade)===Number(grade.match(/\\d+/)?.[0] ?? 6)).map(area=><option key={String(area.id)} value={String(area.id)}>{String(area.name)}</option>)}
+                {learningAreas.filter(area=>Number(area.grade)===Number(grade.match(/\d+/)?.[0] ?? 6)).map(area=><option key={String(area.id)} value={String(area.id)}>{String(area.name)}</option>)}
               </select></label>
               <label>Topic<select value={tutorTopicId} onChange={event=>{setTutorTopicId(event.target.value);setTutorMessages([]);setTutorError(null);}} disabled={!tutorSubjectId}>
                 <option value="">Choose a topic</option>
