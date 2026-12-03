@@ -184,3 +184,10 @@
 .student-class-list article p{margin:0;color:var(--muted);font-size:.9rem}
 .student-class-list article strong{font-size:.85rem;color:var(--primary)}
 @media(max-width:560px){.student-join-form{align-items:stretch;flex-direction:column}}
+
+/* AI Teaching Assistant */
+.teacher-ai-draft{min-height:440px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.86rem;line-height:1.65}
+.teacher-form h3 svg{vertical-align:middle;color:var(--primary);margin-right:6px}
+.teacher-form>.teacher-muted{font-size:.82rem;line-height:1.65}
+.dark .teacher-alert.error{background:#452a2a;color:#ffc1ba}
+.dark .teacher-alert.success{background:#203a29;color:#b8e0c2}
