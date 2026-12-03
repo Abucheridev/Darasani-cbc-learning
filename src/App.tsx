@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun
+  Languages, Moon, Sun, Award, LogOut, RefreshCw, X
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
+type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
+type PracticeProgress = { id: string; grade: number; mode: "practice" | "quiz"; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
 type PracticeQuestion = {
   id: string; topic_id: string; question_text: string; question_type: string;
   options: string[] | null; correct_answer: string; explanation: string | null;
@@ -137,6 +141,116 @@ export default function App() {
   const [answerChecked, setAnswerChecked] = useState(false);
   const [score, setScore] = useState(0);
   const [sessionFinished, setSessionFinished] = useState(false);
+  const [sessionStartedAt, setSessionStartedAt] = useState(new Date().toISOString());
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authUsername, setAuthUsername] = useState("");
+  const [authFullName, setAuthFullName] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authGrade, setAuthGrade] = useState("6");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [progressRows, setProgressRows] = useState<PracticeProgress[]>([]);
+  const [progressLoading, setProgressLoading] = useState(false);
+  const [progressError, setProgressError] = useState<string | null>(null);
+  const [progressVersion, setProgressVersion] = useState(0);
+  const [practiceSaveError, setPracticeSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (mounted) setUser(data.session?.user ?? null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted) setUser(session?.user ?? null);
+    });
+    return () => { mounted = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !user) { setProfile(null); return; }
+    let mounted = true;
+    void supabase.from("profiles").select("id, full_name, username, role, grade")
+      .eq("id", user.id).maybeSingle().then(({ data }) => {
+        if (!mounted || !data) return;
+        setProfile(data as StudentProfile);
+        if (data.grade) setGrade("Grade " + data.grade);
+      });
+    return () => { mounted = false; };
+  }, [user]);
+
+  useEffect(() => {
+    if (page !== "progress" || !user || !supabase) {
+      if (!user) setProgressRows([]);
+      return;
+    }
+    let mounted = true;
+    const loadProgress = async () => {
+      setProgressLoading(true);
+      setProgressError(null);
+      const { data, error } = await supabase.from("student_practice_attempts")
+        .select("id, grade, mode, score, total_questions, completed_at, learning_areas(name)")
+        .eq("student_id", user.id).order("completed_at", { ascending: false }).limit(50);
+      if (!mounted) return;
+      if (error) { setProgressError(error.message); setProgressRows([]); }
+      else setProgressRows((data ?? []) as unknown as PracticeProgress[]);
+      setProgressLoading(false);
+    };
+    void loadProgress();
+    return () => { mounted = false; };
+  }, [page, user, progressVersion]);
+
+  const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) { setAuthError("Account services are not configured. Please try again later."); return; }
+    const username = authUsername.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(username)) {
+      setAuthError("Use 3–30 letters, numbers, dots, underscores or hyphens for your username.");
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    setAuthMessage(null);
+    const email = username + "@students.darasani.invalid";
+    const result = authMode === "signin"
+      ? await supabase.auth.signInWithPassword({ email, password: authPassword })
+      : await supabase.auth.signUp({ email, password: authPassword, options: { data: {
+          account_type: "student", username, full_name: authFullName.trim(), grade: Number(authGrade)
+        } } });
+    setAuthBusy(false);
+    if (result.error) { setAuthError(result.error.message); return; }
+    if (result.data.session) {
+      setShowAuth(false);
+      setAuthPassword("");
+      setAuthMessage(null);
+    } else {
+      setAuthMessage("Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
+    }
+  };
+
+  const completePracticeSession = async () => {
+    setPracticeSaveError(null);
+    if (user && supabase && practiceSubjectId) {
+      const { error } = await supabase.from("student_practice_attempts").insert({
+        student_id: user.id,
+        grade: Number(grade.match(/\d+/)?.[0] ?? 6),
+        learning_area_id: practiceSubjectId,
+        topic_id: practiceTopicId || null,
+        mode: practiceMode,
+        score,
+        total_questions: sessionQuestions.length,
+        started_at: sessionStartedAt,
+        completed_at: new Date().toISOString()
+      });
+      if (error) setPracticeSaveError("Your result is shown, but could not be saved: " + error.message);
+      else setProgressVersion(value => value + 1);
+    }
+    setSessionFinished(true);
+  };
 
   useEffect(() => {
     const client = supabase;
@@ -369,11 +483,11 @@ export default function App() {
       <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
       <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">S</div><div><strong>Welcome, learner</strong><span>Guest preview</span></div></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in">Sign in <ChevronRight size={16}/></button></div>
+        <div className="top-actions"><label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications"><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
@@ -484,17 +598,29 @@ export default function App() {
           {practiceError&&<p className="practice-error" role="alert">Could not load questions: {practiceError}</p>}
           {!practiceLoading&&!practiceError&&<div className="practice-summary"><strong>{practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId)).length} questions available</strong><span>{practiceMode==="quiz"?"A quiz selects up to 10 questions at random.":"Practice lets you work through the available questions."}</span></div>}
           {!practiceLoading&&!practiceError&&<aside className="study-guidance"><strong>Learn beyond the app</strong><p>Use these questions to practise and check your understanding. If a topic is difficult, revisit your textbook and class notes, research it using reliable sources, and ask your teacher for clarification. Darasani supports your learning; it does not replace books, independent research or classroom teaching.</p></aside>}
-          {!practiceLoading&&!practiceError&&!sessionQuestions.length&&<div className="practice-start"><div className="empty-icon"><ClipboardCheck size={30}/></div><h3>{practiceSubjectId?"Ready to begin?":"Choose a subject"}</h3><p>{practiceSubjectId?"Questions are selected from the published topic question bank.":"There are no published questions for this grade yet."}</p><button className="primary-button" disabled={!practiceSubjectId||!practiceQuestions.some(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId))} onClick={()=>{const pool=practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId));const shuffled=[...pool].sort(()=>Math.random()-.5);setSessionQuestions(practiceMode==="quiz"?shuffled.slice(0,10):shuffled);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);setScore(0);setSessionFinished(false);}}>Start {practiceMode==="quiz"?"quiz":"practice"} <ChevronRight size={16}/></button></div>}
+          {!practiceLoading&&!practiceError&&!sessionQuestions.length&&<div className="practice-start"><div className="empty-icon"><ClipboardCheck size={30}/></div><h3>{practiceSubjectId?"Ready to begin?":"Choose a subject"}</h3><p>{practiceSubjectId?"Questions are selected from the published topic question bank.":"There are no published questions for this grade yet."}</p><button className="primary-button" disabled={!practiceSubjectId||!practiceQuestions.some(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId))} onClick={()=>{const pool=practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId));const shuffled=[...pool].sort(()=>Math.random()-.5);setSessionQuestions(practiceMode==="quiz"?shuffled.slice(0,10):shuffled);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);setScore(0);setSessionStartedAt(new Date().toISOString());setPracticeSaveError(null);setSessionFinished(false);}}>Start {practiceMode==="quiz"?"quiz":"practice"} <ChevronRight size={16}/></button></div>}
           {!!sessionQuestions.length&&!sessionFinished&&(()=>{const question=sessionQuestions[questionIndex];const isShort=question.question_type==="short_answer"||question.question_type==="fill_blank";const isCorrect=answerValue.trim().toLowerCase()===question.correct_answer.trim().toLowerCase();return <article className="question-card">
             <div className="question-meta"><span>{question.subject_name} · {question.topic_title}</span><span>{question.difficulty}</span><span>Question {questionIndex+1} of {sessionQuestions.length}</span></div>
             <div className="question-progress"><span style={{width:`${((questionIndex+1)/sessionQuestions.length)*100}%`}}/></div>
             <h3>{question.question_text}</h3>
             {question.options?.length?<div className="answer-options">{question.options.map(option=><button key={option} className={answerValue===option?"chosen":""} disabled={answerChecked} onClick={()=>setAnswerValue(option)}>{option}</button>)}</div>:<input className="written-answer" value={answerValue} disabled={answerChecked} onChange={e=>setAnswerValue(e.target.value)} placeholder={question.question_type==="fill_blank"?"Type the missing word…":"Write your answer…"}/>}
-            {!answerChecked?<button className="primary-button" disabled={!answerValue.trim()} onClick={()=>{setAnswerChecked(true);if(isCorrect)setScore(v=>v+1);}}>Check answer <ChevronRight size={16}/></button>:<div className={isCorrect?"answer-feedback correct":"answer-feedback incorrect"}><strong>{isCorrect?"Correct!":isShort?"Compare your response":"Not quite. Keep learning."}</strong><p><b>Answer:</b> {question.correct_answer}</p>{question.explanation&&<p>{question.explanation}</p>}<button className="primary-button" onClick={()=>{if(questionIndex+1>=sessionQuestions.length){setSessionFinished(true);}else{setQuestionIndex(v=>v+1);setAnswerValue("");setAnswerChecked(false);}}}>{questionIndex+1>=sessionQuestions.length?"See results":"Next question"} <ChevronRight size={16}/></button></div>}
+            {!answerChecked?<button className="primary-button" disabled={!answerValue.trim()} onClick={()=>{setAnswerChecked(true);if(isCorrect)setScore(v=>v+1);}}>Check answer <ChevronRight size={16}/></button>:<div className={isCorrect?"answer-feedback correct":"answer-feedback incorrect"}><strong>{isCorrect?"Correct!":isShort?"Compare your response":"Not quite. Keep learning."}</strong><p><b>Answer:</b> {question.correct_answer}</p>{question.explanation&&<p>{question.explanation}</p>}<button className="primary-button" onClick={()=>{if(questionIndex+1>=sessionQuestions.length){void completePracticeSession();}else{setQuestionIndex(v=>v+1);setAnswerValue("");setAnswerChecked(false);}}}>{questionIndex+1>=sessionQuestions.length?"See results":"Next question"} <ChevronRight size={16}/></button></div>}
           </article>;})()}
-          {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong><button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
+          {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong>{user?<p>{practiceSaveError || "Your result has been saved to My Progress."}</p>:<p><button className="text-button" onClick={()=>{setAuthMode("signup");setShowAuth(true);}}>Create an account</button> to save this result and track your improvement.</p>}<button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
         </section>}
-        {page!=="home"&&page!=="learn"&&page!=="practice"&&<div className="empty-state"><div className="empty-icon">{page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
+        {page==="progress" ? <section className="progress-workspace">
+          {!user ? <div className="empty-state"><div className="empty-icon"><Trophy size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your progress starts here</h2><p>Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.</p><div className="progress-actions"><button className="primary-button" onClick={()=>{setAuthMode("signup");setAuthError(null);setShowAuth(true);}}>Create learner account <ChevronRight size={17}/></button><button className="text-button" onClick={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}}>Already have an account? Sign in</button></div></div> :
+          <><div className="page-intro"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your learning progress</h2><p>Track your completed practice sessions, quiz scores and achievements over time.</p></div>
+          {progressLoading && <p>Loading your progress…</p>}{progressError && <p role="alert">Could not load progress: {progressError}</p>}
+          {!progressLoading && !progressError && progressRows.length > 0 && <>
+            <div className="progress-stats"><div><strong>{progressRows.length}</strong><span>Sessions completed</span></div><div><strong>{Math.round(progressRows.reduce((sum,row)=>sum+(row.score/Math.max(row.total_questions,1))*100,0)/progressRows.length)}%</strong><span>Average score</span></div><div><strong>{Math.max(...progressRows.map(row=>Math.round((row.score/Math.max(row.total_questions,1))*100)))}%</strong><span>Best score</span></div></div>
+            <div className="section-heading"><div><span className="eyebrow">MILESTONES</span><h2>Your achievements</h2></div></div>
+            <div className="progress-achievements">{progressRows.length>=1&&<div><Award/><strong>First steps</strong><span>Completed your first practice session</span></div>}{progressRows.length>=5&&<div><Trophy/><strong>Consistent learner</strong><span>Completed five practice sessions</span></div>}{progressRows.some(row=>row.score===row.total_questions)&&<div><Target/><strong>Perfect score</strong><span>Achieved 100% in a session</span></div>}</div>
+          </>}
+          {!progressLoading && !progressError && progressRows.length === 0 && <div className="empty-state"><div className="empty-icon"><BookOpen size={30}/></div><h2>Your progress will appear here</h2><p>You are signed in. Complete your first practice session or quiz and your score will be saved here automatically.</p><button className="primary-button" onClick={()=>setPage("practice")}>Start practising <ChevronRight size={17}/></button></div>}
+          {progressRows.length>0&&<><div className="section-heading"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>Your practice history</h2></div><button className="text-button" onClick={()=>setProgressVersion(v=>v+1)}><RefreshCw size={15}/> Refresh</button></div><div className="progress-history">{progressRows.map(row=><article key={row.id}><div><strong>{row.learning_areas?.name || "Learning area"}</strong><span>{row.mode==="quiz"?"Quiz":"Practice"} · Grade {row.grade} · {new Date(row.completed_at).toLocaleDateString()}</span></div><b>{row.score}/{row.total_questions} ({Math.round((row.score/Math.max(row.total_questions,1))*100)}%)</b></article>)}</div></>}
+          <div className="progress-account"><span>Signed in as <strong>{profile?.full_name || user.user_metadata?.full_name || user.email}</strong></span><button className="text-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> Sign out</button></div></>}
+        </section> : page==="tutor" ? <div className="empty-state"><div className="empty-icon"><Brain size={32}/></div><span className="eyebrow">YOUR AI LEARNING COMPANION</span><h2>Curious about something?</h2><p>The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.</p><button className="primary-button" onClick={()=>{setAuthMode("signin");setShowAuth(true);}}>Sign in <ChevronRight size={17}/></button></div> : <div className="empty-state"><div className="empty-icon"><Users size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>A community that helps you grow</h2><p>Connect with teachers and fellow learners through subject discussions and guided learning groups.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
