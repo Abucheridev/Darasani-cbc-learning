@@ -183,7 +183,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       .eq("conversation_id", conversationId).eq("user_id", user.id);
     if (readError) throw readError;
     await loadCore();
-  }, [user]);
+  }, [user, loadCore]);
 
   useEffect(() => {
     if (!selectedConversation || !supabase) { setMessages([]); return; }
