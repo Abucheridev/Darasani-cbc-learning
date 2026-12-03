@@ -3,8 +3,8 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Users, MessageCircle, UserPlus, School, ShieldAlert, Search, Send, Paperclip,
-  Check, X, RefreshCw, Plus, CalendarDays, Megaphone, Video, Phone, Lock,
-  ChevronRight, Clock, FileText
+  Check, X, RefreshCw, Plus, CalendarDays, Video, Phone, Lock,
+  ChevronRight, FileText
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
