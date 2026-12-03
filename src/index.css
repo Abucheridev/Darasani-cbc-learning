@@ -236,3 +236,17 @@
  .teacher-stats{grid-template-columns:1fr}
  .teacher-class-grid,.teacher-columns{grid-template-columns:1fr}
 }
+
+
+/* Teacher learner progress */
+.teacher-progress{display:flex;flex-direction:column;gap:16px;min-width:0}
+.teacher-progress-table-wrap{width:100%;overflow-x:auto}
+.teacher-progress-table{width:100%;border-collapse:collapse;min-width:760px;text-align:left}
+.teacher-progress-table th,.teacher-progress-table td{padding:13px 12px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:.88rem}
+.teacher-progress-table th{color:var(--muted);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.teacher-progress-table td strong,.teacher-progress-table td small{display:block}
+.teacher-progress-table td small{margin-top:3px;color:var(--muted);font-size:.76rem}
+.teacher-progress-status{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--surface-alt,var(--background));font-size:.75rem;font-weight:750;white-space:nowrap}
+.teacher-progress-status.submitted{color:#16834a}
+.teacher-progress-status.in-progress{color:#a66a0a}
+.teacher-progress-status.not-submitted{color:var(--muted)}
