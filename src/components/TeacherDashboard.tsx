@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BookOpen, ClipboardList, GraduationCap, Plus, Users, Copy, Trash2, CheckCircle2 } from "lucide-react";
+import { BookOpen, ClipboardList, GraduationCap, Plus, Users, Copy, Trash2, CheckCircle2, Sparkles } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import TeacherAIAssistant from "./TeacherAIAssistant";
 
 type Props = { teacherId: string; learningAreas: Record<string, unknown>[] };
 type ClassRow = { id: string; name: string; description: string | null; grade: number | null; class_code: string; learning_area_id: string | null; created_at: string };
@@ -8,7 +9,7 @@ type TopicRow = { id: string; title: string; learning_area_id: string };
 type QuestionRow = { id: string; question_text: string; question_type: string; difficulty: string; topic_id: string };
 
 export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
-  const [tab, setTab] = useState<"overview"|"classes"|"notes"|"questions"|"assignments">("overview");
+  const [tab, setTab] = useState<"overview"|"classes"|"notes"|"questions"|"assignments"|"ai">("overview");
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [topics, setTopics] = useState<TopicRow[]>([]);
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
@@ -144,7 +145,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
   const navItems = [
     {id:"overview",label:"Overview",icon:GraduationCap},{id:"classes",label:"My classes",icon:Users},
     {id:"notes",label:"Lesson notes",icon:BookOpen},{id:"questions",label:"Question bank",icon:ClipboardList},
-    {id:"assignments",label:"Assessments",icon:CheckCircle2}
+    {id:"assignments",label:"Assessments",icon:CheckCircle2},{id:"ai",label:"AI assistant",icon:Sparkles}
   ] as const;
 
   return <section className="teacher-dashboard">
@@ -205,6 +206,7 @@ export default function TeacherDashboard({ teacherId, learningAreas }: Props) {
         </form>
         <div className="teacher-panel"><h3>Your question bank ({questions.length})</h3>{questions.length===0?<p className="teacher-muted">Your questions will appear here.</p>:questions.slice(0,30).map(q=><article className="teacher-question-row" key={q.id}><span>{q.difficulty} · {q.question_type.replace("_"," ")}</span><p>{q.question_text}</p></article>)}</div>
       </div>}
+      {tab==="ai"&&<TeacherAIAssistant teacherId={teacherId} learningAreas={learningAreas} topics={topics} onSaved={()=>void refresh()}/>}
       {tab==="assignments"&&<div className="teacher-columns">
         <form className="teacher-panel teacher-form" onSubmit={e=>void submit(e,createAssignment)}><h3>Create an assessment</h3><p>Choose questions you have created and assign the assessment to one of your classes.</p>
           <label>Class<select required value={assignmentClass} onChange={e=>setAssignmentClass(e.target.value)}><option value="">Choose class</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name} · Grade {c.grade}</option>)}</select></label>
