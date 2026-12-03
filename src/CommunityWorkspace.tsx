@@ -24,12 +24,13 @@ type Props = {
   profile: Person | null;
   classes?: ClassOption[];
   onSignIn?: () => void;
+  showNotifications?: boolean;
 };
 
 const errorText = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Please try again.";
 const stamp = (value: string) => new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-export default function CommunityWorkspace({ user, profile, classes = [], onSignIn }: Props) {
+export default function CommunityWorkspace({ user, profile, classes = [], onSignIn, showNotifications = false }: Props) {
   const [section, setSection] = useState<"friends" | "messages" | "groups" | "schools" | "safety" | "notifications">("messages");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -71,6 +72,8 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [moderationReports, setModerationReports] = useState<Array<{id:string;reported_user_id:string|null;content_type:string|null;content_id:string|null;reason:string;details:string|null;status:string;created_at:string}>>([]);
   const [pendingSchools, setPendingSchools] = useState<SchoolSpace[]>([]);
   const [schoolMembers, setSchoolMembers] = useState<Array<{id:string;user_id:string;school_role:string;membership_status:string}>>([]);
+
+  useEffect(() => { if (showNotifications) setSection("notifications"); }, [showNotifications]);
 
   const currentSchool = useMemo(() => schools.find(school => school.id === selectedSchool), [schools, selectedSchool]);
   const currentMembership = useMemo(() => schoolMemberships.find(item => item.school_id === selectedSchool), [schoolMemberships, selectedSchool]);
