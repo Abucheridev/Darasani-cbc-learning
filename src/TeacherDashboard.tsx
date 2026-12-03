@@ -3,11 +3,11 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
   Activity, BookOpen, Brain, Check, ChevronRight, ClipboardList, GraduationCap,
-  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users
+  LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
-type Tab = "overview" | "classes" | "assignments" | "resources" | "progress" | "assistant";
+type Tab = "overview" | "classes" | "assignments" | "resources" | "progress" | "assistant" | "settings";
 type ClassGroup = { id: string; name: string; description: string | null; grade: number | null; class_code: string; learning_area_id: string | null; created_at: string };
 type Member = { id: string; group_id: string; student_id: string; status: string; joined_at: string };
 type Area = { id: string; name: string; grade: number; is_published: boolean };
@@ -23,6 +23,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "resources", label: "Learning resources", icon: BookOpen },
   { id: "progress", label: "Student progress", icon: Activity },
   { id: "assistant", label: "AI teaching assistant", icon: Brain },
+  { id: "settings", label: "Profile & settings", icon: Settings },
 ];
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -41,6 +42,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [displayName, setDisplayName] = useState(fullName);
 
   const [className, setClassName] = useState("");
   const [classDescription, setClassDescription] = useState("");
@@ -204,6 +206,29 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     else { setNotice("Learning resource published."); setResourceTitle(""); setResourceContent(""); setResourceUrl(""); await loadData(); }
   };
 
+  const editResource = async (resource: Resource) => {
+    if (!supabase) return;
+    const title = window.prompt("Edit resource title", resource.title);
+    if (title === null || !title.trim()) return;
+    const content = window.prompt("Edit resource content", resource.content ?? "");
+    if (content === null) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("learning_resources").update({ title: title.trim(), content }).eq("id", resource.id);
+    setBusy(false);
+    if (updateError) setError(updateError.message);
+    else { setNotice("Resource updated."); await loadData(); }
+  };
+
+  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase || !displayName.trim()) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: updateError } = await supabase.from("profiles").update({ full_name: displayName.trim() }).eq("id", user.id);
+    setBusy(false);
+    if (updateError) setError(updateError.message);
+    else setNotice("Your teacher profile has been updated.");
+  };
+
   const toggleResource = async (resource: Resource) => {
     if (!supabase) return;
     setBusy(true); setError("");
@@ -350,12 +375,25 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
               <button className="primary-button" disabled={busy||!resourceTopic}>Publish resource</button>
             </form></section>
             <section className="teacher-panel"><span className="eyebrow">YOUR MATERIALS</span><h3>Published resources</h3>
-              {!resources.length ? <p className="teacher-muted">You have not published any resources yet.</p> : <div className="teacher-record-list">{resources.map(resource=><article key={resource.id}><div><strong>{resource.title}</strong><span>{resource.resource_type} · {resource.is_published?"Published":"Unpublished"}</span></div><button className="text-button" onClick={()=>void toggleResource(resource)}>{resource.is_published?"Unpublish":"Publish"}</button></article>)}</div>}
+              {!resources.length ? <p className="teacher-muted">You have not published any resources yet.</p> : <div className="teacher-record-list">{resources.map(resource=><article key={resource.id}><div><strong>{resource.title}</strong><span>{resource.resource_type} · {resource.is_published?"Published":"Unpublished"}</span></div><span className="teacher-inline-actions"><button onClick={()=>void editResource(resource)} disabled={busy}>Edit</button><button onClick={()=>void toggleResource(resource)} disabled={busy}>{resource.is_published?"Unpublish":"Publish"}</button></span></article>)}</div>}
             </section>
           </div>}
           {tab === "progress" && <section className="teacher-panel"><span className="eyebrow">LEARNER REPORTS</span><h3>Student assessment progress</h3><div className="teacher-progress-summary"><div><strong>{progress.length}</strong><span>Assignment learner records</span></div><div><strong>{submittedCount}</strong><span>Submissions</span></div><div><strong>{progress.filter(p=>p.submission_status==="Not submitted").length}</strong><span>Not submitted</span></div></div>
             {!progress.length ? <p className="teacher-muted">Progress will appear here after you create a class, approve learners, create an assessment and assign it.</p> : <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{progress.map((row,index)=><tr key={row.attempt_id??row.student_id+row.class_id+index}><td>{row.student_name}<small>{row.student_username??row.student_id.slice(0,8)}</small></td><td>{row.class_name}</td><td>{row.assessment_title}</td><td>{row.score===null?"—":row.score+" / "+row.total_questions}</td><td>{row.submission_status}</td><td>{row.completed_at?new Date(row.completed_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
           </section>}
+          {tab === "settings" && <div className="teacher-columns">
+            <section className="teacher-panel"><span className="eyebrow">TEACHER PROFILE</span><h3>Account details</h3><form className="teacher-form" onSubmit={saveProfile}>
+              <label>Full name<input required value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={120}/></label>
+              <label>Email address<input value={user.email ?? ""} readOnly/></label>
+              <label>Account role<input value="Teacher" readOnly/></label>
+              <button className="primary-button" disabled={busy||!displayName.trim()}>Save profile</button>
+            </form></section>
+            <section className="teacher-panel"><span className="eyebrow">ACCOUNT SECURITY</span><h3>Session and access</h3>
+              <p className="teacher-muted">Your teacher workspace uses your authenticated Darasani account. Class, assignment and resource actions are restricted by the existing teacher role and database access policies.</p>
+              <p className="teacher-muted">To end this session on the current device, sign out below.</p>
+              <button className="primary-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button>
+            </section>
+          </div>}
           {tab === "assistant" && <div className="teacher-columns">
             <section className="teacher-panel"><span className="eyebrow">DARASANI AI</span><h3>Prepare teaching material</h3><form className="teacher-form" onSubmit={runAssistant}>
               <label>What do you need?<select value={aiAction} onChange={e=>{setAiAction(e.target.value as typeof aiAction);setAiGenerated("");}}><option value="notes">Generate lesson notes</option><option value="questions">Generate assessment questions</option><option value="improve">Improve my draft</option></select></label>
