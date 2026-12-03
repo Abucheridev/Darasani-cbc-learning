@@ -4,7 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import {
   Users, MessageCircle, UserPlus, School, ShieldAlert, Search, Send, Paperclip,
   Check, X, RefreshCw, Plus, CalendarDays, Video, Phone, Lock,
-  ChevronRight, FileText
+  ChevronRight, FileText, Bell
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -17,6 +17,7 @@ type SchoolSpace = { id: string; name: string; slug: string; description: string
 type SchoolPost = { id: string; school_id: string; author_id: string; post_type: string; title: string; body: string; is_pinned: boolean; created_at: string };
 type SchoolEvent = { id: string; school_id: string; title: string; description: string | null; starts_at: string; ends_at: string | null; location: string | null; meeting_url: string | null };
 type ClassOption = { id: string; name: string; grade: number | null };
+type CommunityNotification = { id: string; notification_type: string; entity_type: string | null; entity_id: string | null; context_id: string | null; title: string; body: string | null; read_at: string | null; created_at: string };
 
 type Props = {
   user: User | null;
@@ -29,13 +30,14 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : "
 const stamp = (value: string) => new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
 export default function CommunityWorkspace({ user, profile, classes = [], onSignIn }: Props) {
-  const [section, setSection] = useState<"friends" | "messages" | "groups" | "schools" | "safety">("messages");
+  const [section, setSection] = useState<"friends" | "messages" | "groups" | "schools" | "safety" | "notifications">("messages");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [peopleQuery, setPeopleQuery] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
   const [requests, setRequests] = useState<FriendRequest[]>([]);
+  const [notifications, setNotifications] = useState<CommunityNotification[]>([]);
   const [peopleById, setPeopleById] = useState<Record<string, Person>>({});
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationPeople, setConversationPeople] = useState<Record<string, string>>({});
@@ -90,19 +92,22 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     const client = supabase;
     if (!client || !user) return;
     setError("");
-    const [requestResult, memberResult, groupResult, schoolResult, schoolMemberResult] = await Promise.all([
+    const [requestResult, memberResult, groupResult, schoolResult, schoolMemberResult, notificationResult] = await Promise.all([
       client.from("community_friend_requests").select("id,requester_id,recipient_id,status,created_at")
         .or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at", { ascending: false }),
       client.from("community_conversation_members").select("conversation_id,member_role,last_read_at").eq("user_id", user.id),
       client.from("community_groups").select("id,conversation_id,owner_teacher_id,linked_class_group_id,name,description,group_type,visibility"),
       client.from("community_schools").select("id,name,slug,description,created_by,verification_status").eq("verification_status", "verified").order("name"),
-      client.from("community_school_members").select("school_id,school_role,membership_status").eq("user_id", user.id)
+      client.from("community_school_members").select("school_id,school_role,membership_status").eq("user_id", user.id),
+      client.from("community_notifications").select("id,notification_type,entity_type,entity_id,context_id,title,body,read_at,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50)
     ]);
     if (requestResult.error) throw requestResult.error;
     if (memberResult.error) throw memberResult.error;
     if (groupResult.error) throw groupResult.error;
     if (schoolResult.error) throw schoolResult.error;
     if (schoolMemberResult.error) throw schoolMemberResult.error;
+    if (notificationResult.error) throw notificationResult.error;
+    setNotifications((notificationResult.data ?? []) as CommunityNotification[]);
     const nextRequests = (requestResult.data ?? []) as FriendRequest[];
     const memberRows = (memberResult.data ?? []) as Array<{ conversation_id: string; last_read_at: string | null }>;
     const conversationIds = memberRows.map(row => row.conversation_id);
