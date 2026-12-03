@@ -24,57 +24,47 @@ function renderInlineFormatting(text: string) {
 }
 
 function renderLessonContent(content: string) {
-  const normalized = content.replace(/\\r\\n/g, "\\n");
+  const normalized = content
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+(?=#{1,6}\s)/g, "\n");
   const knownHeadings = [
     "Learning objectives", "Introduction", "Key concepts", "Key terms",
-    "Topic-specific concepts and examples", "Applying the knowledge",
-    "Guided learning activities", "Common errors to avoid",
+    "Language focus", "Topic-specific concepts and examples", "Applying the knowledge",
+    "Guided learning activities", "Guided practice", "Common errors to avoid",
     "Summary and self-assessment", "Worked examples", "Examples",
     "Practice activities", "Assessment", "Revision questions",
-    "Learning activities", "Conclusion"
+    "Learning activities", "Conclusion", "Kenyan context and assessment"
   ];
   const blocks: LessonBlock[] = [];
-  const pushLine = (rawLine: string) => {
+  normalized.split("\n").forEach(rawLine => {
     const line = rawLine.trim();
     if (!line) return;
-    const heading = line.match(/^(#{1,6})\\s+(.+)$/);
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
+      const level = heading[1].length;
       const headingText = heading[2].trim();
       const known = knownHeadings.find(label =>
         headingText === label || headingText.startsWith(label + " ")
       );
       if (known) {
-        blocks.push({
-          kind: heading[1].length <= 2 ? "heading" : "subheading",
-          text: known
-        });
+        blocks.push({ kind: level <= 2 ? "heading" : "subheading", text: known });
         const remainder = headingText.slice(known.length).trim();
         if (remainder) blocks.push({ kind: "paragraph", lines: [remainder] });
       } else {
-        blocks.push({
-          kind: heading[1].length <= 2 ? "heading" : "subheading",
-          text: headingText
-        });
+        blocks.push({ kind: level <= 2 ? "heading" : "subheading", text: headingText });
       }
       return;
     }
-    if (/^#{1,6}\\s*$/.test(line)) return;
-    if (/^(?:•|[-–])\\s+/.test(line)) {
-      blocks.push({ kind: "bullets", lines: [line.replace(/^(?:•|[-–])\\s+/, "")] });
+    if (/^(?:•|[-–])\s+/.test(line)) {
+      blocks.push({ kind: "bullets", lines: [line.replace(/^(?:•|[-–])\s+/, "")] });
       return;
     }
-    if (/^\\d+[.)]\\s+/.test(line)) {
-      blocks.push({ kind: "numbers", lines: [line.replace(/^\\d+[.)]\\s+/, "")] });
-      return;
-    }
-    if (/^[A-ZÀ-Ý][A-ZÀ-Ý0-9 ,:()'’–—-]{2,100}$/.test(line)) {
-      blocks.push({ kind: "heading", text: line });
+    if (/^\d+[.)]\s+/.test(line)) {
+      blocks.push({ kind: "numbers", lines: [line.replace(/^\d+[.)]\s+/, "")] });
       return;
     }
     blocks.push({ kind: "paragraph", lines: [line] });
-  };
-
-  normalized.split("\\n").forEach(pushLine);
+  });
 
   return blocks.map((block, index) => {
     if (block.kind === "heading") {
