@@ -8,6 +8,11 @@ import { supabase } from "./lib/supabase";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
+type PracticeQuestion = {
+  id: string; topic_id: string; question_text: string; question_type: string;
+  options: string[] | null; correct_answer: string; explanation: string | null;
+  difficulty: string; topic_title: string; subject_id: string; subject_name: string;
+};
 
 type LessonBlock =
   | { kind: "heading"; text: string }
@@ -120,6 +125,19 @@ export default function App() {
   const [resources, setResources] = useState<Record<string, unknown>[]>([]);
   const [resourcesLoading, setResourcesLoading] = useState(false);
   const [resourcesError, setResourcesError] = useState<string | null>(null);
+  const [practiceQuestions, setPracticeQuestions] = useState<PracticeQuestion[]>([]);
+  const [practiceLoading, setPracticeLoading] = useState(false);
+  const [practiceError, setPracticeError] = useState<string | null>(null);
+  const [practiceSubjectId, setPracticeSubjectId] = useState("");
+  const [practiceTopicId, setPracticeTopicId] = useState("");
+  const [practiceMode, setPracticeMode] = useState<"practice" | "quiz">("practice");
+  const [sessionQuestions, setSessionQuestions] = useState<PracticeQuestion[]>([]);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [answerValue, setAnswerValue] = useState("");
+  const [answerChecked, setAnswerChecked] = useState(false);
+  const [score, setScore] = useState(0);
+  const [sessionFinished, setSessionFinished] = useState(false);
+  const [sessionAnswers, setSessionAnswers] = useState<boolean[]>([]);
 
   useEffect(() => {
     const client = supabase;
@@ -237,6 +255,69 @@ export default function App() {
       isMounted = false;
     };
   }, [selectedTopicId]);
+
+  useEffect(() => {
+    if (page !== "practice") return;
+    const client = supabase;
+    if (!client) {
+      setPracticeError("The database is not configured.");
+      return;
+    }
+    let isMounted = true;
+    const loadPracticeQuestions = async () => {
+      setPracticeLoading(true);
+      setPracticeError(null);
+      const gradeNumber = Number(grade.match(/\\d+/)?.[0] ?? 6);
+      const { data: topicRows, error: topicError } = await client
+        .from("topics")
+        .select("id, title, learning_area_id, learning_areas!inner(id, name, grade, is_published)")
+        .eq("is_published", true)
+        .eq("learning_areas.grade", gradeNumber)
+        .eq("learning_areas.is_published", true);
+      if (!isMounted) return;
+      if (topicError) {
+        setPracticeError(topicError.message);
+        setPracticeQuestions([]);
+        setPracticeLoading(false);
+        return;
+      }
+      const topicsForGrade = (topicRows ?? []) as unknown as Array<{
+        id: string; title: string; learning_area_id: string;
+        learning_areas: { id: string; name: string; grade: number; is_published: boolean };
+      }>;
+      const topicIds = topicsForGrade.map(topic => topic.id);
+      if (topicIds.length === 0) {
+        setPracticeQuestions([]);
+        setPracticeLoading(false);
+        return;
+      }
+      const { data: questionRows, error: questionError } = await client
+        .from("questions")
+        .select("id, topic_id, question_text, question_type, options, correct_answer, explanation, difficulty")
+        .in("topic_id", topicIds)
+        .eq("is_published", true);
+      if (!isMounted) return;
+      if (questionError) {
+        setPracticeError(questionError.message);
+        setPracticeQuestions([]);
+      } else {
+        const topicMap = new Map(topicsForGrade.map(topic => [topic.id, topic]));
+        const enriched = ((questionRows ?? []) as unknown as Omit<PracticeQuestion, "topic_title" | "subject_id" | "subject_name">[])
+          .map(question => {
+            const topic = topicMap.get(question.topic_id);
+            return topic ? {
+              ...question, topic_title: topic.title,
+              subject_id: topic.learning_areas.id, subject_name: topic.learning_areas.name
+            } : null;
+          }).filter((question): question is PracticeQuestion => question !== null);
+        setPracticeQuestions(enriched);
+        setPracticeSubjectId(current => current || enriched[0]?.subject_id || "");
+      }
+      setPracticeLoading(false);
+    };
+    void loadPracticeQuestions();
+    return () => { isMounted = false; };
+  }, [page, grade]);
 
   const filtered = useMemo(
     () => learningAreas.filter(area => {
@@ -376,7 +457,27 @@ export default function App() {
             </button>;
           })}
         </div></>}</>}
-        {page!=="home"&&page!=="learn"&&<div className="empty-state"><div className="empty-icon">{page==="practice"?<ClipboardCheck size={32}/>:page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="practice"?"Ready to test what you know?":page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="practice"?"Subject assessments will help you practise questions across topics, get instant explanations and track your improvement.":page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
+                {page==="practice"&&<section className="practice-workspace">
+          <div className="page-intro"><span className="eyebrow">QUESTION BANK</span><h2>Practice & quizzes</h2><p>Choose a subject and practise questions drawn from its published topics for {grade}.</p></div>
+          <div className="practice-toolbar">
+            <label>Subject<select value={practiceSubjectId} onChange={e=>{setPracticeSubjectId(e.target.value);setPracticeTopicId("");setSessionQuestions([]);setSessionFinished(false);}}><option value="">Choose a subject</option>{[...new Map(practiceQuestions.map(q=>[q.subject_id,{id:q.subject_id,name:q.subject_name}])).values()].map(subject=><option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label>
+            <label>Topic<select value={practiceTopicId} onChange={e=>{setPracticeTopicId(e.target.value);setSessionQuestions([]);setSessionFinished(false);}}><option value="">All topics</option>{[...new Map(practiceQuestions.filter(q=>q.subject_id===practiceSubjectId).map(q=>[q.topic_id,{id:q.topic_id,name:q.topic_title}])).values()].map(topic=><option key={topic.id} value={topic.id}>{topic.name}</option>)}</select></label>
+            <div className="mode-switch"><button className={practiceMode==="practice"?"selected":""} onClick={()=>{setPracticeMode("practice");setSessionQuestions([]);setSessionFinished(false);}}>Practice</button><button className={practiceMode==="quiz"?"selected":""} onClick={()=>{setPracticeMode("quiz");setSessionQuestions([]);setSessionFinished(false);}}>Quiz</button></div>
+          </div>
+          {practiceLoading&&<p className="practice-status">Loading published questions…</p>}
+          {practiceError&&<p className="practice-error" role="alert">Could not load questions: {practiceError}</p>}
+          {!practiceLoading&&!practiceError&&<div className="practice-summary"><strong>{practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId)).length} questions available</strong><span>{practiceMode==="quiz"?"A quiz selects up to 10 questions at random.":"Practice lets you work through the available questions."}</span></div>}
+          {!practiceLoading&&!practiceError&&!sessionQuestions.length&&<div className="practice-start"><div className="empty-icon"><ClipboardCheck size={30}/></div><h3>{practiceSubjectId?"Ready to begin?":"Choose a subject"}</h3><p>{practiceSubjectId?"Questions are selected from the published topic question bank.":"There are no published questions for this grade yet."}</p><button className="primary-button" disabled={!practiceSubjectId||!practiceQuestions.some(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId))} onClick={()=>{const pool=practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId));const shuffled=[...pool].sort(()=>Math.random()-.5);setSessionQuestions(practiceMode==="quiz"?shuffled.slice(0,10):shuffled);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);setScore(0);setSessionAnswers([]);setSessionFinished(false);}}>Start {practiceMode==="quiz"?"quiz":"practice"} <ChevronRight size={16}/></button></div>}
+          {!!sessionQuestions.length&&!sessionFinished&&(()=>{const question=sessionQuestions[questionIndex];const isShort=question.question_type==="short_answer"||question.question_type==="fill_blank";const isCorrect=answerValue.trim().toLowerCase()===question.correct_answer.trim().toLowerCase();return <article className="question-card">
+            <div className="question-meta"><span>{question.subject_name} · {question.topic_title}</span><span>{question.difficulty}</span><span>Question {questionIndex+1} of {sessionQuestions.length}</span></div>
+            <div className="question-progress"><span style={{width:`${((questionIndex+1)/sessionQuestions.length)*100}%`}}/></div>
+            <h3>{question.question_text}</h3>
+            {question.options?.length?<div className="answer-options">{question.options.map(option=><button key={option} className={answerValue===option?"chosen":""} disabled={answerChecked} onClick={()=>setAnswerValue(option)}>{option}</button>)}</div>:<input className="written-answer" value={answerValue} disabled={answerChecked} onChange={e=>setAnswerValue(e.target.value)} placeholder={question.question_type==="fill_blank"?"Type the missing word…":"Write your answer…"}/>}
+            {!answerChecked?<button className="primary-button" disabled={!answerValue.trim()} onClick={()=>{setAnswerChecked(true);if(isCorrect)setScore(v=>v+1);setSessionAnswers(v=>[...v,isCorrect]);}}>Check answer <ChevronRight size={16}/></button>:<div className={isCorrect?"answer-feedback correct":"answer-feedback incorrect"}><strong>{isCorrect?"Correct!":isShort?"Compare your response":"Not quite. Keep learning."}</strong><p><b>Answer:</b> {question.correct_answer}</p>{question.explanation&&<p>{question.explanation}</p>}<button className="primary-button" onClick={()=>{if(questionIndex+1>=sessionQuestions.length){setSessionFinished(true);}else{setQuestionIndex(v=>v+1);setAnswerValue("");setAnswerChecked(false);}}}>{questionIndex+1>=sessionQuestions.length?"See results":"Next question"} <ChevronRight size={16}/></button></div>}
+          </article>;})()}
+          {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong><button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
+        </section>}
+        {page!=="home"&&page!=="learn"&&page!=="practice"&&<div className="empty-state"><div className="empty-icon">{page==="practice"?<ClipboardCheck size={32}/>:page==="tutor"?<Brain size={32}/>:page==="progress"?<Trophy size={32}/>:<Users size={32}/>}</div><span className="eyebrow">{page==="tutor"?"YOUR AI LEARNING COMPANION":"YOUR LEARNING JOURNEY"}</span><h2>{page==="practice"?"Ready to test what you know?":page==="tutor"?"Curious about something?":page==="progress"?"Your progress starts here":"A community that helps you grow"}</h2><p>{page==="practice"?"Subject assessments will help you practise questions across topics, get instant explanations and track your improvement.":page==="tutor"?"The Darasani AI tutor will explain difficult concepts step by step in simple English or Kiswahili. Sign in to access the tutor.":page==="progress"?"Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.":"Connect with teachers and fellow learners through subject discussions and guided learning groups."}</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button></div>}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
