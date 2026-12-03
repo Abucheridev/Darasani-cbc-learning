@@ -67,3 +67,32 @@
 .study-guidance p{margin:0;color:#66786b;font-size:11px;line-height:1.7}
 .dark .study-guidance{background:#203328;border-color:#385743;color:#c8e6ce}
 .dark .study-guidance p{color:#b5c9b9}
+
+
+/* Account registration and access controls */
+.auth-backdrop{position:fixed;inset:0;z-index:20;background:#10211699;display:grid;place-items:center;padding:18px}
+.auth-modal{width:min(460px,100%);max-height:min(92vh,760px);overflow:auto;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:18px;padding:28px;position:relative;box-shadow:0 24px 80px #07160c45}
+.auth-close{position:absolute;right:15px;top:12px;border:0;background:transparent;color:var(--muted);font-size:28px}
+.auth-modal h2{font:800 25px Manrope,sans-serif;margin:8px 0}
+.auth-description{font-size:12px;color:var(--muted);margin:0 0 18px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#edf3ed;padding:5px;border-radius:10px;margin:18px 0}
+.auth-tabs button{border:0;border-radius:7px;padding:10px;background:transparent;color:#627168;font-size:12px;font-weight:700}
+.auth-tabs button.selected{background:#fff;color:var(--green);box-shadow:0 1px 4px #102b1815}
+.auth-form{display:grid;gap:12px}
+.auth-form label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:700}
+.auth-form input,.auth-form select{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--surface);color:inherit;font:inherit;font-size:13px}
+.auth-note{font-size:10px;line-height:1.6;color:var(--muted);margin:0}
+.auth-error,.auth-message{font-size:11px;line-height:1.6;padding:10px;border-radius:8px;margin:0}
+.auth-error{color:#9e382e;background:#fff0ed}.auth-message{color:#28643e;background:#edf7ef}
+.auth-submit{justify-content:center;width:100%;margin-top:4px}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-mode-switch{display:block;margin:17px auto 0;border:0;background:transparent;color:var(--green);font-size:11px;font-weight:700}
+.tutor-access{max-width:760px;margin:0 auto}
+.access-card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:28px 22px;margin:20px auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.access-card h3{font:800 20px Manrope,sans-serif;margin:0}
+.access-card p{font-size:12px;line-height:1.7;color:var(--muted);max-width:520px;margin:0}
+.access-card .primary-button{margin-top:8px}
+.access-status{font-size:11px;font-weight:700;color:#267044;background:#edf7ef;padding:8px 12px;border-radius:20px}
+.dark .auth-tabs{background:#26352b}.dark .auth-tabs button.selected{background:#354b3a;color:#c8e6ce}
+.dark .auth-error{background:#3b2c22;color:#ffb7a9}.dark .auth-message{background:#203a29;color:#b8e0c2}
+@media(max-width:520px){.auth-modal{padding:23px 18px}.access-card{padding:24px 16px}}
