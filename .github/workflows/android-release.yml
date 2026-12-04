@@ -120,8 +120,8 @@ jobs:
 
           gradle_file = Path("android/app/build.gradle")
           content = gradle_file.read_text()
-          content, version_code_count = re.subn(r"versionCode\\s+\\d+", f"versionCode {os.environ['APP_VERSION_CODE']}", content, count=1)
-          content, version_name_count = re.subn(r'versionName\\s+"[^"]+"', f'versionName "{os.environ["APP_VERSION"]}"', content, count=1)
+          content, version_code_count = re.subn(r"versionCode\s+\d+", f"versionCode {os.environ['APP_VERSION_CODE']}", content, count=1)
+          content, version_name_count = re.subn(r'versionName\s+"[^"]+"', f'versionName "{os.environ["APP_VERSION"]}"', content, count=1)
           if version_code_count != 1 or version_name_count != 1:
               raise SystemExit("Could not update the Android app version.")
 
