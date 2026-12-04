@@ -1,0 +1,43 @@
+name: Bootstrap Darasani Android project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: darasani-android-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies and create lockfile
+        run: npm install --no-audit --no-fund
+      - name: Build web application
+        run: npm run build
+      - name: Generate native Android project
+        run: npx cap add android
+      - name: Commit Android platform and lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android package-lock.json
+          if git diff --cached --quiet; then
+            echo "No generated Android changes to commit."
+          else
+            git commit -m "Add generated Capacitor Android project"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
