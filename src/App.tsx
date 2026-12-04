@@ -5,13 +5,13 @@ import { Capacitor } from "@capacitor/core";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, Download, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun, Award, LogOut, RefreshCw
+  Languages, Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import CommunityWorkspace from "./CommunityWorkspace";
 
-type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
+type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "updates";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type UpdateCheckState = "checking" | "current" | "available" | "error";
 type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
@@ -134,7 +134,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "practice", label: "Practice & quizzes", icon: ClipboardCheck },
   { id: "tutor", label: "AI learning tutor", icon: Brain },
   { id: "progress", label: "My progress", icon: Trophy },
-  { id: "community", label: "Community", icon: Users },
+  { id: "community", label: "Community", icon: Users },\n  { id: "updates", label: "App updates", icon: Smartphone },
 ];
 
 
@@ -212,6 +212,28 @@ export default function App() {
       setUpdateCheckState("error");
     }
   }, []);
+
+  const handleShareApp = async () => {
+    const shareData = {
+      title: "Darasani – Your Learning Companion",
+      text: "Learn, practise and grow with Darasani CBC Learning for Grades 6–9.",
+      url: "https://darasani-cbc-learning.vercel.app"
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareData.url);
+        window.alert("Darasani link copied. You can now share it with others.");
+      } else {
+        window.prompt("Copy this Darasani link to share:", shareData.url);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") {
+        window.prompt("Copy this Darasani link to share:", shareData.url);
+      }
+    }
+  };
 
   const handleContentRefresh = () => {
     setContentRefreshKey(value => value + 1);
@@ -633,7 +655,7 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions">{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani Android APK"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => window.open(APK_DOWNLOAD_URL, "_blank", "noopener,noreferrer")} title={`Darasani ${latestAppVersion} is available`} aria-label={`Update Darasani to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
+        <div className="top-actions"><button className="top-action-button share-action-button" onClick={()=>void handleShareApp()} title="Share Darasani with others" aria-label="Share Darasani"><Share2 size={17}/><span>Share</span></button>{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani Android APK"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => window.open(APK_DOWNLOAD_URL, "_blank", "noopener,noreferrer")} title={`Darasani ${latestAppVersion} is available`} aria-label={`Update Darasani to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
@@ -788,6 +810,15 @@ export default function App() {
               </form>
             </>}
           </>}
+        </section> : page==="updates" ? <section className="updates-page">
+          <div className="updates-heading"><div className="updates-icon"><Smartphone size={25}/></div><div><span className="eyebrow">DARASANI APP</span><h2>Updates & app version</h2><p>Check whether a newer Darasani app version is available.</p></div></div>
+          <article className="updates-card">
+            <div className="updates-version-row"><div><span className="updates-label">Installed app version</span><strong>v{APP_VERSION}</strong></div><div><span className="updates-label">Latest version</span><strong>{updateCheckState==="checking"?"Checking…":updateCheckState==="error"?"Unavailable":`v${latestAppVersion}`}</strong></div></div>
+            <div className={`updates-status ${updateCheckState}`} role="status">{updateCheckState==="checking"?"Checking GitHub for the latest release…":updateCheckState==="available"?`A newer version (v${latestAppVersion}) is ready.`:updateCheckState==="current"?"You are using the latest version of Darasani.": "Could not check for updates. Check your internet connection and try again."}</div>
+            <div className="updates-actions"><button className="primary-button" onClick={()=>void checkForUpdates()} disabled={updateCheckState==="checking"}><RefreshCw size={16} className={updateCheckState==="checking"?"refresh-spinning":""}/> Check for updates</button>{updateCheckState==="available"&&<a className="download-button" href={APK_DOWNLOAD_URL}><Download size={16}/> Download update</a>}</div>
+            <p className="updates-note">App updates add new features and improvements. Your learning content can be refreshed separately using the Refresh button at the top of the screen. Installing an update requires your confirmation.</p>
+          </article>
+          <article className="updates-card updates-share-card"><div><h3>Tell others about Darasani</h3><p>Share the app with classmates, teachers, parents and friends.</p></div><button className="top-action-button" onClick={()=>void handleShareApp()}><Share2 size={17}/> Share Darasani</button></article>
         </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
       <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
