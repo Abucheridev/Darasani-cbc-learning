@@ -1,0 +1,127 @@
+name: Darasani Android Release
+
+on:
+  push:
+    branches:
+      - main
+      - feature/android-capacitor-release
+
+permissions:
+  contents: read
+
+jobs:
+  android-release:
+    name: Build signed Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync web assets into Android project
+        run: npx cap sync android
+
+      - name: Decode signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+
+          raw = os.environ["ANDROID_KEYSTORE_BASE64"]
+          payload = "".join(
+              line.strip()
+              for line in raw.splitlines()
+              if line.strip() and not line.strip().startswith("-----")
+          )
+          keystore = base64.b64decode(payload, validate=True)
+          target = Path(os.environ["RUNNER_TEMP"]) / "darasani-release.jks"
+          target.write_bytes(keystore)
+          target.chmod(0o600)
+          print("Signing keystore decoded successfully.")
+          PY
+
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/darasani-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          gradle_file = Path("android/app/build.gradle")
+          content = gradle_file.read_text()
+
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+
+          if "signingConfigs {" not in content:
+              content, count = re.subn(r"android\\s*\\{", lambda m: m.group(0) + signing_block, content, count=1)
+              if count != 1:
+                  raise SystemExit("Could not locate the Android configuration block.")
+
+          content, count = re.subn(
+              r"(buildTypes\\s*\\{\\s*release\\s*\\{)",
+              r"\\1\n            signingConfig signingConfigs.release",
+              content,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not locate the release build type.")
+
+          gradle_file.write_text(content)
+          print("Release signing configured without printing credentials.")
+          PY
+
+      - name: Build signed release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: darasani-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
