@@ -118,13 +118,18 @@ function isNewerVersion(latest: string, current: string) {
 }
 
 async function fetchLatestAppVersion() {
-  const response = await fetch("https://api.github.com/repos/Abucheridev/Darasani-cbc-learning/releases/latest", {
-    headers: { Accept: "application/vnd.github+json" }
-  });
-  if (!response.ok) throw new Error("Could not check the latest Darasani release.");
-  const release = await response.json() as { tag_name?: string };
-  const version = String(release.tag_name ?? "").replace(/^v/, "");
-  if (!version) throw new Error("The latest release does not have a version tag.");
+  // Read the public package version directly from GitHub's raw file endpoint.
+  // This avoids GitHub REST API rate limits, which can block update checks for app users.
+  const response = await fetch(
+    `https://raw.githubusercontent.com/Abucheridev/Darasani-cbc-learning/main/package.json?check=${Date.now()}`,
+    { cache: "no-store", headers: { Accept: "application/json" } }
+  );
+  if (!response.ok) throw new Error(`Version check failed (HTTP ${response.status}).`);
+  const packageInfo = await response.json() as { version?: string };
+  const version = String(packageInfo.version ?? "").trim().replace(/^v/, "");
+  if (!/^\\d+\\.\\d+\\.\\d+([+-][0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error("The published app version is missing or invalid.");
+  }
   return version;
 }
 
