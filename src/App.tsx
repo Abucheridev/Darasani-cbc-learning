@@ -134,7 +134,8 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "practice", label: "Practice & quizzes", icon: ClipboardCheck },
   { id: "tutor", label: "AI learning tutor", icon: Brain },
   { id: "progress", label: "My progress", icon: Trophy },
-  { id: "community", label: "Community", icon: Users },\n  { id: "updates", label: "App updates", icon: Smartphone },
+  { id: "community", label: "Community", icon: Users },
+  { id: "updates", label: "App updates", icon: Smartphone },
 ];
 
 
