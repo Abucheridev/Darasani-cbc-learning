@@ -338,3 +338,13 @@
 .community-notification>i{width:7px;height:7px;border-radius:50%;background:#3d9b59;flex:0 0 7px}
 .dark .community-notification.unread{background:rgba(95,160,110,.12)}
 .dark .community-notification-icon{background:#263d2d;color:#c8e6ce}
+
+
+/* Public Android download links */
+.download-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:10px 13px;border:1px solid #17633c;border-radius:9px;background:#17633c;color:#fff;text-decoration:none;font-size:11px;font-weight:800;white-space:nowrap}
+.download-button:hover{background:#104b2c;border-color:#104b2c}
+.download-button:focus-visible{outline:3px solid #8bc49a;outline-offset:3px}
+.hero-download{margin-top:10px;background:#fff;color:#17633c;border-color:#c9dfce}
+.hero-download:hover{background:#edf7ef;color:#104b2c;border-color:#9dc8a7}
+@media(max-width:620px){.top-actions .download-button{min-height:36px;padding:8px 9px;font-size:10px}.top-actions .download-button span{display:none}.hero-download{width:max-content}}
+.dark .hero-download{background:#203328;color:#c8e6ce;border-color:#405d47}
