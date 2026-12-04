@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: darasani-android-release
@@ -153,6 +153,23 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare public APK release asset
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Darasani.apk"
+
+      - name: Publish APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Darasani Android v1.0.0
+          body: |
+            Darasani CBC Learning for Android.
+
+            Download the signed APK below. Package: com.darasani.learning.
+          files: ${{ runner.temp }}/Darasani.apk
+          overwrite_files: true
+          make_latest: true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
