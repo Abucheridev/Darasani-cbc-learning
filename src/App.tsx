@@ -127,7 +127,7 @@ async function fetchLatestAppVersion() {
   if (!response.ok) throw new Error(`Version check failed (HTTP ${response.status}).`);
   const packageInfo = await response.json() as { version?: string };
   const version = String(packageInfo.version ?? "").trim().replace(/^v/, "");
-  if (!/^\\d+\\.\\d+\\.\\d+([+-][0-9A-Za-z.-]+)?$/.test(version)) {
+  if (!/^\d+\.\d+\.\d+([+-][0-9A-Za-z.-]+)?$/.test(version)) {
     throw new Error("The published app version is missing or invalid.");
   }
   return version;
