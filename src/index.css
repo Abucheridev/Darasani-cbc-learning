@@ -359,3 +359,29 @@
 .update-action-button{background:#17633c;border-color:#17633c;color:#fff}
 .update-action-button:hover{background:#104b2c;border-color:#104b2c}
 @media(max-width:620px){.top-action-button{width:34px;min-width:34px;min-height:34px;padding:7px;gap:0}.top-action-button span{display:none}.top-actions{gap:3px}}
+
+
+/* App sharing and dedicated update centre */
+.updates-page{display:grid;gap:16px;max-width:850px}
+.updates-heading{display:flex;align-items:center;gap:14px;padding:8px 0 4px}
+.updates-heading h2{margin:3px 0 5px;font:800 22px Manrope,sans-serif}
+.updates-heading p,.updates-share-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.updates-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:#eaf4ec;color:#17633c;flex:0 0 52px}
+.updates-card{display:grid;gap:17px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.updates-version-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.updates-version-row>div{display:grid;gap:6px;padding:13px;border-radius:10px;background:rgba(120,140,125,.08)}
+.updates-label{font-size:10px;color:var(--muted);font-weight:700}
+.updates-version-row strong{font:800 20px Manrope,sans-serif}
+.updates-status{padding:12px 14px;border-radius:9px;background:rgba(120,140,125,.1);font-size:12px;line-height:1.6}
+.updates-status.available{background:#edf7ef;color:#22623a}
+.updates-status.error{background:#fff0ee;color:#a33b32}
+.updates-status.current{background:#edf7ef;color:#22623a}
+.updates-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.updates-actions .primary-button{display:inline-flex;align-items:center;gap:7px}
+.updates-note{margin:0;color:var(--muted);font-size:11px;line-height:1.7}
+.updates-share-card{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.dark .updates-icon{background:#263d2d;color:#c8e6ce}
+.dark .updates-version-row>div{background:#26332b}
+.dark .updates-status.available,.dark .updates-status.current{background:#203a29;color:#b8e0c2}
+.dark .updates-status.error{background:#3b2927;color:#f0b5ae}
+@media(max-width:620px){.updates-card{padding:15px}.updates-heading h2{font-size:19px}.updates-share-card{align-items:flex-start;flex-direction:column}.share-action-button{min-width:34px}}
