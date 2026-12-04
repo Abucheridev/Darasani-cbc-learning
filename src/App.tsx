@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
@@ -13,6 +13,7 @@ import CommunityWorkspace from "./CommunityWorkspace";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
+type UpdateCheckState = "checking" | "current" | "available" | "error";
 type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
 type PracticeProgress = { id: string; grade: number; mode: "practice" | "quiz"; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
 type PracticeQuestion = {
@@ -102,6 +103,31 @@ function renderLessonContent(content: string) {
   });
 }
 
+const APP_VERSION = __APP_VERSION__;
+const APK_DOWNLOAD_URL = "https://github.com/Abucheridev/Darasani-cbc-learning/releases/latest/download/Darasani.apk";
+
+function isNewerVersion(latest: string, current: string) {
+  const latestParts = latest.replace(/^v/, "").split(".").map(part => Number.parseInt(part, 10) || 0);
+  const currentParts = current.replace(/^v/, "").split(".").map(part => Number.parseInt(part, 10) || 0);
+  for (let index = 0; index < Math.max(latestParts.length, currentParts.length); index += 1) {
+    const latestPart = latestParts[index] ?? 0;
+    const currentPart = currentParts[index] ?? 0;
+    if (latestPart !== currentPart) return latestPart > currentPart;
+  }
+  return false;
+}
+
+async function fetchLatestAppVersion() {
+  const response = await fetch("https://api.github.com/repos/Abucheridev/Darasani-cbc-learning/releases/latest", {
+    headers: { Accept: "application/vnd.github+json" }
+  });
+  if (!response.ok) throw new Error("Could not check the latest Darasani release.");
+  const release = await response.json() as { tag_name?: string };
+  const version = String(release.tag_name ?? "").replace(/^v/, "");
+  if (!version) throw new Error("The latest release does not have a version tag.");
+  return version;
+}
+
 const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "home", label: "Overview", icon: BookOpen },
   { id: "learn", label: "Learning areas", icon: GraduationCap },
@@ -121,6 +147,9 @@ export default function App() {
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState(false);
   const [backendStatus, setBackendStatus] = useState<BackendStatus>("checking");
+  const [contentRefreshKey, setContentRefreshKey] = useState(0);
+  const [updateCheckState, setUpdateCheckState] = useState<UpdateCheckState>("checking");
+  const [latestAppVersion, setLatestAppVersion] = useState(APP_VERSION);
   const [learningAreas, setLearningAreas] = useState<Record<string, unknown>[]>([]);
   const [areasLoading, setAreasLoading] = useState(false);
   const [areasError, setAreasError] = useState<string | null>(null);
@@ -172,6 +201,28 @@ export default function App() {
   const [tutorLanguage, setTutorLanguage] = useState<"en"|"sw">("en");
   const [tutorBusy, setTutorBusy] = useState(false);
   const [tutorError, setTutorError] = useState<string | null>(null);
+
+  const checkForUpdates = useCallback(async () => {
+    setUpdateCheckState("checking");
+    try {
+      const latest = await fetchLatestAppVersion();
+      setLatestAppVersion(latest);
+      setUpdateCheckState(isNewerVersion(latest, APP_VERSION) ? "available" : "current");
+    } catch {
+      setUpdateCheckState("error");
+    }
+  }, []);
+
+  const handleContentRefresh = () => {
+    setContentRefreshKey(value => value + 1);
+    void checkForUpdates();
+  };
+
+  const contentRefreshing = areasLoading || topicsLoading || resourcesLoading || practiceLoading;
+
+  useEffect(() => {
+    void checkForUpdates();
+  }, [checkForUpdates]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -376,7 +427,7 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [contentRefreshKey]);
 
   useEffect(() => {
     if (!selectedAreaId) {
@@ -415,7 +466,7 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, [selectedAreaId]);
+  }, [selectedAreaId, contentRefreshKey]);
 
   useEffect(() => {
     if (!selectedTopicId) {
@@ -455,7 +506,7 @@ export default function App() {
     return () => {
       isMounted = false;
     };
-  }, [selectedTopicId]);
+  }, [selectedTopicId, contentRefreshKey]);
 
   useEffect(() => {
     if (page !== "practice") return;
@@ -535,7 +586,7 @@ export default function App() {
     };
     void loadPracticeQuestions();
     return () => { isMounted = false; };
-  }, [page, grade]);
+  }, [page, grade, contentRefreshKey]);
 
   const filtered = useMemo(
     () => learningAreas.filter(area => {
@@ -582,10 +633,10 @@ export default function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions">{!isAppExperience && <a className="download-button" href="https://github.com/Abucheridev/Darasani-cbc-learning/releases/latest/download/Darasani.apk" download aria-label="Download the Darasani Android APK"><Download size={16}/><span>Download app</span></a>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
+        <div className="top-actions">{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani Android APK"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => window.open(APK_DOWNLOAD_URL, "_blank", "noopener,noreferrer")} title={`Darasani ${latestAppVersion} is available`} aria-label={`Update Darasani to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
-        {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href="https://github.com/Abucheridev/Darasani-cbc-learning/releases/latest/download/Darasani.apk" download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
+        {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
           <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
           <div className="quick-grid"><button className="quick-card" onClick={()=>setPage("learn")}><div className="quick-icon green"><BookMarked/></div><strong>Explore lessons</strong><span>Notes and examples for your grade</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("practice")}><div className="quick-icon orange"><ClipboardCheck/></div><strong>Test your knowledge</strong><span>Practise with subject assessments</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("tutor")}><div className="quick-icon purple"><Brain/></div><strong>Ask the AI tutor</strong><span>Get concepts explained simply</span><ChevronRight className="quick-arrow"/></button></div>
           <div className="section-heading"><div><span className="eyebrow">BUILT FOR CBC</span><h2>Learn at your own pace</h2></div></div><div className="feature-strip"><div><CalendarDays/><strong>Learn every day</strong><span>Build a steady study habit</span></div><div><Target/><strong>Know your progress</strong><span>See where you're improving</span></div><div><Languages/><strong>English & Kiswahili</strong><span>Learn in your preferred language</span></div></div></>}
