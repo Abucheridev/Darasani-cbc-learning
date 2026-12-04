@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: darasani-android-release
@@ -25,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -41,16 +40,6 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
-
-      - name: Persist synchronized npm lockfile
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Refresh npm dependency lockfile"
-            git push
-          fi
 
       - name: Verify required build configuration
         env:
