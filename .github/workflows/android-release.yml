@@ -22,7 +22,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -78,7 +77,6 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           python3 - <<'PY'
-          import os
           import re
           from pathlib import Path
 
@@ -97,13 +95,18 @@ jobs:
           """
 
           if "signingConfigs {" not in content:
-              content, count = re.subn(r"android\\s*\\{", lambda m: m.group(0) + signing_block, content, count=1)
+              content, count = re.subn(
+                  r"android\s*\{",
+                  lambda match: match.group(0) + signing_block,
+                  content,
+                  count=1,
+              )
               if count != 1:
                   raise SystemExit("Could not locate the Android configuration block.")
 
           content, count = re.subn(
-              r"(buildTypes\\s*\\{\\s*release\\s*\\{)",
-              r"\\1\n            signingConfig signingConfigs.release",
+              r"(buildTypes\s*\{\s*release\s*\{)",
+              r"\1\n            signingConfig signingConfigs.release",
               content,
               count=1,
           )
