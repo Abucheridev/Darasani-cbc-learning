@@ -348,3 +348,14 @@
 .hero-download:hover{background:#edf7ef;color:#104b2c;border-color:#9dc8a7}
 @media(max-width:620px){.top-actions .download-button{min-height:36px;padding:8px 9px;font-size:10px}.top-actions .download-button span{display:none}.hero-download{width:max-content}}
 .dark .hero-download{background:#203328;color:#c8e6ce;border-color:#405d47}
+
+/* Learning content refresh and app update controls */
+.top-action-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--green);font-size:11px;font-weight:800;white-space:nowrap}
+.top-action-button:hover{background:#edf7ef;border-color:#b9d8c0}
+.top-action-button:disabled{opacity:.65;cursor:wait}
+.top-action-button:focus-visible{outline:3px solid #8bc49a;outline-offset:2px}
+.refresh-spinning{animation:darasani-refresh-spin .9s linear infinite}
+@keyframes darasani-refresh-spin{to{transform:rotate(360deg)}}
+.update-action-button{background:#17633c;border-color:#17633c;color:#fff}
+.update-action-button:hover{background:#104b2c;border-color:#104b2c}
+@media(max-width:620px){.top-action-button{width:34px;min-width:34px;min-height:34px;padding:7px;gap:0}.top-action-button span{display:none}.top-actions{gap:3px}}
