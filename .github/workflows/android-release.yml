@@ -118,7 +118,7 @@ jobs:
 
           if "signingConfigs {" not in content:
               content, count = re.subn(
-                  r"android\\s*\\{",
+                  r"android\s*\{",
                   lambda match: match.group(0) + signing_block,
                   content,
                   count=1,
@@ -127,8 +127,8 @@ jobs:
                   raise SystemExit("Could not locate the Android configuration block.")
 
           content, count = re.subn(
-              r"(buildTypes\\s*\\{\\s*release\\s*\\{)",
-              r"\\1\\n            signingConfig signingConfigs.release",
+              r"(buildTypes\s*\{\s*release\s*\{)",
+              r"\1\n            signingConfig signingConfigs.release",
               content,
               count=1,
           )
