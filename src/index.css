@@ -458,3 +458,39 @@
 .banner-dots{position:absolute;z-index:2;left:28px;bottom:12px;display:flex;gap:7px}.banner-dots button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.5)}.banner-dots button.active{width:22px;background:#f5d23b}
 footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box-shadow:none}
 @media(max-width:620px){.welcome-banner{min-height:190px;padding:20px 18px 36px;margin:16px 0 23px}.banner-copy{max-width:75%}.banner-copy h3{font-size:19px}.banner-copy p{font-size:10px}.banner-mark{width:74px;height:74px;flex-basis:74px;border-radius:18px;padding:4px}.banner-dots{left:18px;bottom:13px}}
+
+
+/* Past Papers Library */
+.past-papers-workspace{max-width:1040px;margin:0 auto}
+.past-papers-toolbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;margin:18px 0 12px}
+.past-papers-toolbar label,.past-paper-form label{display:grid;gap:7px;font-size:11px;font-weight:700;color:var(--muted)}
+.past-papers-toolbar select,.past-paper-form input,.past-paper-form select,.past-paper-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--surface);color:inherit;font:inherit;font-size:12px}
+.past-papers-search{display:flex;align-items:center;gap:9px;padding:10px 13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--muted);margin:12px 0 18px}
+.past-papers-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:12px}
+.past-papers-list{display:grid;gap:11px}
+.past-paper-card{display:flex;align-items:center;gap:14px;padding:17px;background:var(--surface);border:1px solid var(--line);border-radius:13px}
+.past-paper-icon{width:43px;height:43px;flex-shrink:0;display:grid;place-items:center;border-radius:12px;background:#eaf3ec;color:var(--green)}
+.past-paper-details{min-width:0;flex:1}
+.past-paper-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.past-paper-meta span{font-size:9px;font-weight:700;color:var(--green);background:#edf5ef;border-radius:20px;padding:4px 7px}
+.past-paper-details h3{font:700 14px Manrope,sans-serif;margin:0 0 5px;overflow-wrap:anywhere}
+.past-paper-details p{font-size:11px;color:var(--muted);margin:0 0 5px;line-height:1.5}
+.past-paper-details small{font-size:10px;color:var(--muted)}
+.past-paper-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.past-paper-actions .primary-button{padding:9px 11px}
+.past-papers-empty{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:35px 20px;text-align:center}
+.past-papers-empty h3{font:800 18px Manrope,sans-serif;margin:8px 0}
+.past-papers-empty p{max-width:520px;margin:0 auto;color:var(--muted);font-size:12px;line-height:1.7}
+.past-papers-alert,.past-papers-notice{padding:11px 13px;border-radius:9px;font-size:12px}
+.past-papers-alert{background:#fff0ed;color:#a43b2b}.past-papers-notice{background:#edf6ef;color:#24683b}
+.past-paper-upload{margin-top:30px;padding:21px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.past-paper-upload-heading{display:flex;align-items:flex-start;gap:12px;color:var(--green)}
+.past-paper-upload-heading h3{font:800 18px Manrope,sans-serif;color:inherit;margin:4px 0}
+.past-paper-upload-heading p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.past-paper-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}
+.past-paper-description,.past-paper-file{grid-column:1/-1}
+.past-paper-file small{font-size:10px;font-weight:400;color:var(--muted)}
+.past-paper-form>.primary-button{justify-self:start}
+.dark .past-paper-meta span{background:#263d2d;color:#b8e0c2}
+@media(max-width:850px){.past-papers-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.past-papers-toolbar{grid-template-columns:1fr 1fr}.past-paper-card{align-items:flex-start;flex-wrap:wrap}.past-paper-details{width:calc(100% - 58px)}.past-paper-actions{width:100%;padding-left:57px}.past-paper-form{grid-template-columns:1fr}.past-paper-description,.past-paper-file{grid-column:auto}.past-paper-upload{padding:16px}}
