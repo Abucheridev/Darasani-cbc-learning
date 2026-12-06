@@ -172,6 +172,16 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 export default function App() {
   const isAppExperience = Capacitor.isNativePlatform() || (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches);
   const [page, setPage] = useState<Page>("home");
+  const [activeBanner, setActiveBanner] = useState(0);
+  const welcomeBanners = [
+    { eyebrow: "YOUR LEARNING JOURNEY", title: "Every learner can grow.", body: "Explore CBC learning areas, build confidence and take one step forward every day.", action: "Explore lessons", page: "learn" as Page, tone: "green" },
+    { eyebrow: "LEARN · PRACTISE · IMPROVE", title: "Turn practice into progress.", body: "Try questions, check your understanding and strengthen what you learn in class.", action: "Start practising", page: "practice" as Page, tone: "gold" },
+    { eyebrow: "YOUR LEARNING COMPANION", title: "Curiosity opens doors.", body: "Ask questions, discover new ideas and learn at a pace that works for you.", action: "Meet your AI tutor", page: "tutor" as Page, tone: "mint" }
+  ];
+  useEffect(() => {
+    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % 3), 6500);
+    return () => window.clearInterval(timer);
+  }, []);
   const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
   const [grade, setGrade] = useState("Grade 6");
   const [search, setSearch] = useState("");
@@ -679,7 +689,7 @@ export default function App() {
 
   return <div className={dark ? "app dark" : "app"}>
     <aside className={menu ? "sidebar open" : "sidebar"}>
-      <div className="brand"><div className="brand-mark"><BookOpen size={22}/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
+      <div className="brand"><div className="brand-mark"><img src="/darasani-mark.svg" alt=""/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
       <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
@@ -690,6 +700,11 @@ export default function App() {
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
+          <section className={`welcome-banner banner-${welcomeBanners[activeBanner].tone}`} aria-label="Darasani highlights">
+            <div className="banner-copy"><span>{welcomeBanners[activeBanner].eyebrow}</span><h3>{welcomeBanners[activeBanner].title}</h3><p>{welcomeBanners[activeBanner].body}</p><button onClick={()=>setPage(welcomeBanners[activeBanner].page)}>{welcomeBanners[activeBanner].action} <ChevronRight size={16}/></button></div>
+            <div className="banner-mark"><img src="/darasani-mark.svg" alt="Darasani logo"/></div>
+            <div className="banner-dots" role="group" aria-label="Choose a banner">{welcomeBanners.map((item,index)=><button key={item.tone} className={activeBanner===index?"active":""} onClick={()=>setActiveBanner(index)} aria-label={`Show banner ${index+1}`} aria-pressed={activeBanner===index}/>)}</div>
+          </section>
           <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
           <div className="quick-grid"><button className="quick-card" onClick={()=>setPage("learn")}><div className="quick-icon green"><BookMarked/></div><strong>Explore lessons</strong><span>Notes and examples for your grade</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("practice")}><div className="quick-icon orange"><ClipboardCheck/></div><strong>Test your knowledge</strong><span>Practise with subject assessments</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("tutor")}><div className="quick-icon purple"><Brain/></div><strong>Ask the AI tutor</strong><span>Get concepts explained simply</span><ChevronRight className="quick-arrow"/></button></div>
           <div className="section-heading"><div><span className="eyebrow">BUILT FOR CBC</span><h2>Learn at your own pace</h2></div></div><div className="feature-strip"><div><CalendarDays/><strong>Learn every day</strong><span>Build a steady study habit</span></div><div><Target/><strong>Know your progress</strong><span>See where you're improving</span></div><div><Languages/><strong>English & Kiswahili</strong><span>Learn in your preferred language</span></div></div></>}
@@ -852,7 +867,7 @@ export default function App() {
           <article className="updates-card updates-share-card"><div><h3>Tell others about Darasani</h3><p>Share the app with classmates, teachers, parents and friends.</p></div><button className="top-action-button" onClick={()=>void handleShareApp()}><Share2 size={17}/> Share Darasani</button></article>
         </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
-      <footer><span>© {new Date().getFullYear()} Darasani</span><span>Learn with purpose. Grow with confidence.</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
+      <footer><span>© {new Date().getFullYear()} Darasani</span><span>Created by Lyryk Technologies</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
     {showAuth && <div className="auth-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowAuth(false);}}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
