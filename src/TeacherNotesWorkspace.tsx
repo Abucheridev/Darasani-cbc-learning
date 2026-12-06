@@ -67,13 +67,12 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
 
   const resetEditor = () => {
     setEditing(null); setAreaId(""); setTopicId(""); setTitle(""); setContent(""); setPreview(null);
-    setMessage(""); setError("");
   };
 
   const beginNew = () => {
     resetEditor();
     setPreview(null);
-    setMessage("");
+    setMessage(""); setError("");
   };
 
   const beginEdit = async (resource: Resource) => {
@@ -132,8 +131,8 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
       : await supabase.from("learning_resources").insert(payload);
     setBusy(false);
     if (result.error) { setError(result.error.message); return; }
-    setMessage(publish ? "Lesson notes published successfully." : "Draft saved privately.");
     resetEditor();
+    setMessage(publish ? "Lesson notes published successfully." : "Draft saved privately.");
     await onRefresh();
   };
 
@@ -144,7 +143,7 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
     const { error: deleteError } = await supabase.from("learning_resources").delete().eq("id", resource.id).eq("author_id", user.id);
     setBusy(false);
     if (deleteError) setError(deleteError.message);
-    else { setMessage("Your note was deleted."); if (editing?.id === resource.id) resetEditor(); await onRefresh(); }
+    else { if (editing?.id === resource.id) resetEditor(); setMessage("Your note was deleted."); await onRefresh(); }
   };
 
   const changePublication = async (resource: Resource) => {
