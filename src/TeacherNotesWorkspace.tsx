@@ -102,7 +102,7 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
     const before = content.slice(0, start);
     const after = content.slice(end);
     const lineStart = start === 0 || content[start - 1] === "\n";
-    const insertion = linePrefix ? (lineStart ? linePrefix : "") + selected.split("\n").join("\n" + linePrefix) : prefix + selected + suffix;
+    const insertion = linePrefix ? (lineStart ? "" : "\n") + linePrefix + selected.split("\n").join("\n" + linePrefix) : prefix + selected + suffix;
     const next = before + insertion + after;
     setContent(next);
     requestAnimationFrame(() => {
