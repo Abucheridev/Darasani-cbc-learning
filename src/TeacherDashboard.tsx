@@ -85,7 +85,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
       const [classResult, areaResult, resourceResult, assessmentResult] = await Promise.all([
         supabase.from("class_groups").select("id,name,description,grade,class_code,learning_area_id,created_at").eq("teacher_id", user.id).order("created_at", { ascending: false }),
         supabase.from("learning_areas").select("id,name,grade,is_published").eq("is_published", true).order("grade").order("name"),
-        supabase.from("learning_resources").select("id,topic_id,author_id,title,content,resource_type,resource_url,is_published,created_at").or(`author_id.eq.${user.id},is_published.eq.true`).order("created_at", { ascending: false }).limit(250),
+        supabase.from("learning_resources").select("id,topic_id,author_id,title,content,resource_type,resource_url,is_published,created_at").or(`author_id.eq.${user.id},is_published.eq.true`).order("created_at", { ascending: false }).limit(1000),
         supabase.from("assessments").select("id,title,description,learning_area_id,time_limit_minutes,is_published,created_at").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
       ]);
       if (classResult.error) throw classResult.error;
