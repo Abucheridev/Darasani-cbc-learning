@@ -48,12 +48,15 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     setLoading(true); setError("");
     const [areaResult, paperResult, topicResult] = await Promise.all([
       supabase.from("learning_areas").select("id,name,grade").eq("is_published", true).order("grade").order("name"),
-      supabase.from("past_papers").select("id,title,description,grade,learning_area_id,topic_id,exam_year,term,paper_type,related_paper_id,storage_path,original_filename,file_size_bytes,uploaded_by,is_published,created_at,learning_areas(name)").eq("is_published", true).order("exam_year", { ascending: false }).order("created_at", { ascending: false }).limit(500)
+      supabase.from("past_papers").select("id,title,description,grade,learning_area_id,topic_id,exam_year,term,paper_type,related_paper_id,storage_path,original_filename,file_size_bytes,uploaded_by,is_published,created_at,learning_areas(name),topics(title)").eq("is_published", true).order("exam_year", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+      supabase.from("topics").select("id,title,learning_area_id,is_published").eq("is_published", true).order("title")
     ]);
     if (areaResult.error) setError(areaResult.error.message);
     else setAreas((areaResult.data ?? []) as Area[]);
     if (paperResult.error) setError(paperResult.error.message);
     else setPapers((paperResult.data ?? []) as unknown as Paper[]);
+    if (topicResult.error) setError(topicResult.error.message);
+    else setTopics((topicResult.data ?? []) as Topic[]);
     setLoading(false);
   }, []);
 
@@ -93,7 +96,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     if (storageError) { setUploading(false); setError(storageError.message); return; }
     const { error: insertError } = await supabase.from("past_papers").insert({
       title: uploadTitle.trim(), description: uploadDescription.trim() || null,
-      grade: Number(uploadGrade), learning_area_id: uploadArea,
+      grade: Number(uploadGrade), learning_area_id: uploadArea, topic_id: uploadTopic || null,
       exam_year: Number(uploadYear), term: uploadTerm, paper_type: uploadType,
       related_paper_id: uploadType === "Marking Scheme" ? relatedPaper || null : null,
       storage_path: storagePath, original_filename: file.name,
