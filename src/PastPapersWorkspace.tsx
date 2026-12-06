@@ -12,7 +12,8 @@ type Paper = {
   term: string | null; paper_type: string; related_paper_id: string | null;
   storage_path: string; original_filename: string; file_size_bytes: number;
   uploaded_by: string; is_published: boolean; created_at: string;
-  learning_areas?: { name: string } | null;\n  topics?: { title: string } | null;
+  learning_areas?: { name: string } | null;
+  topics?: { title: string } | null;
 };
 
 const paperTypes = ["Question Paper", "Marking Scheme", "Mock Examination", "Revision Paper"];
@@ -23,19 +24,22 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
   const initialGrade = Number(grade.match(/\d+/)?.[0] ?? 6);
   const [selectedGrade, setSelectedGrade] = useState(String(initialGrade));
   const [areas, setAreas] = useState<Area[]>([]);
-  const [papers, setPapers] = useState<Paper[]>([]);\n  const [topics, setTopics] = useState<Topic[]>([]);
+  const [papers, setPapers] = useState<Paper[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
-  const [subject, setSubject] = useState("");\n  const [topicFilter, setTopicFilter] = useState("");
+  const [subject, setSubject] = useState("");
+  const [topicFilter, setTopicFilter] = useState("");
   const [year, setYear] = useState("");
   const [term, setTerm] = useState("");
   const [kind, setKind] = useState("");
   const [uploadTitle, setUploadTitle] = useState("");
   const [uploadDescription, setUploadDescription] = useState("");
   const [uploadGrade, setUploadGrade] = useState(String(initialGrade));
-  const [uploadArea, setUploadArea] = useState("");\n  const [uploadTopic, setUploadTopic] = useState("");
+  const [uploadArea, setUploadArea] = useState("");
+  const [uploadTopic, setUploadTopic] = useState("");
   const [uploadYear, setUploadYear] = useState(String(new Date().getFullYear()));
   const [uploadTerm, setUploadTerm] = useState("Term 1");
   const [uploadType, setUploadType] = useState("Question Paper");
@@ -60,18 +64,22 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     setLoading(false);
   }, []);
 
-  useEffect(() => { void loadData(); }, [loadData]);\n  useEffect(() => { setSelectedGrade(String(initialGrade)); }, [initialGrade]);
+  useEffect(() => { void loadData(); }, [loadData]);
+  useEffect(() => { setSelectedGrade(String(initialGrade)); }, [initialGrade]);
 
   const visiblePapers = useMemo(() => papers.filter(paper =>
     paper.grade === Number(selectedGrade) &&
-    (!subject || paper.learning_area_id === subject) &&\n    (!topicFilter || paper.topic_id === topicFilter) &&
+    (!subject || paper.learning_area_id === subject) &&
+    (!topicFilter || paper.topic_id === topicFilter) &&
     (!year || String(paper.exam_year) === year) &&
     (!term || paper.term === term) &&
     (!kind || paper.paper_type === kind) &&
     `${paper.title} ${paper.description ?? ""} ${paper.learning_areas?.name ?? ""} ${paper.exam_year}`.toLowerCase().includes(search.trim().toLowerCase())
   ), [papers, selectedGrade, subject, topicFilter, year, term, kind, search]);
 
-  const availableTopics = useMemo(() => topics.filter(t => !subject || t.learning_area_id === subject), [topics, subject]);\n\n  const availableYears = useMemo(() => [...new Set(papers.filter(p => p.grade === Number(selectedGrade)).map(p => p.exam_year))].sort((a,b)=>b-a), [papers, selectedGrade]);
+  const availableTopics = useMemo(() => topics.filter(t => !subject || t.learning_area_id === subject), [topics, subject]);
+
+  const availableYears = useMemo(() => [...new Set(papers.filter(p => p.grade === Number(selectedGrade)).map(p => p.exam_year))].sort((a,b)=>b-a), [papers, selectedGrade]);
 
   const openPaper = async (paper: Paper, download = false) => {
     if (!supabase) return;
@@ -119,7 +127,8 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     <div className="past-papers-toolbar">
       <label>Grade<select value={selectedGrade} onChange={e=>{setSelectedGrade(e.target.value);setSubject("");setYear("");}}>{[6,7,8,9].map(g=><option key={g} value={g}>Grade {g}</option>)}</select></label>
       <label>Learning area<select value={subject} onChange={e=>setSubject(e.target.value)}><option value="">All learning areas</option>{areas.filter(a=>a.grade===Number(selectedGrade)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-      <label>Topic<select value={topicFilter} onChange={e=>setTopicFilter(e.target.value)}><option value="">All topics</option>{availableTopics.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>\n      <label>Year<select value={year} onChange={e=>setYear(e.target.value)}><option value="">All years</option>{availableYears.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
+      <label>Topic<select value={topicFilter} onChange={e=>setTopicFilter(e.target.value)}><option value="">All topics</option>{availableTopics.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+      <label>Year<select value={year} onChange={e=>setYear(e.target.value)}><option value="">All years</option>{availableYears.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
       <label>Term<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">All terms</option>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
       <label>Paper type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>{paperTypes.map(t=><option key={t}>{t}</option>)}</select></label>
     </div>
@@ -136,7 +145,8 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
         <label>Paper title<input required minLength={3} maxLength={180} value={uploadTitle} onChange={e=>setUploadTitle(e.target.value)} placeholder="e.g. Grade 7 Mathematics End-Term Examination"/></label>
         <label>Grade<select value={uploadGrade} onChange={e=>{setUploadGrade(e.target.value);setUploadArea("");}}>{[6,7,8,9].map(g=><option key={g} value={g}>Grade {g}</option>)}</select></label>
         <label>Learning area<select required value={uploadArea} onChange={e=>setUploadArea(e.target.value)}><option value="">Choose learning area</option>{areas.filter(a=>a.grade===Number(uploadGrade)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-        <label>Topic (optional)<select value={uploadTopic} onChange={e=>setUploadTopic(e.target.value)}><option value="">No specific topic</option>{topics.filter(t=>t.learning_area_id===uploadArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>\n        <label>Examination year<input type="number" min="2000" max={new Date().getFullYear()+1} required value={uploadYear} onChange={e=>setUploadYear(e.target.value)}/></label>
+        <label>Topic (optional)<select value={uploadTopic} onChange={e=>setUploadTopic(e.target.value)}><option value="">No specific topic</option>{topics.filter(t=>t.learning_area_id===uploadArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+        <label>Examination year<input type="number" min="2000" max={new Date().getFullYear()+1} required value={uploadYear} onChange={e=>setUploadYear(e.target.value)}/></label>
         <label>Term<select value={uploadTerm} onChange={e=>setUploadTerm(e.target.value)}>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
         <label>Paper type<select value={uploadType} onChange={e=>{setUploadType(e.target.value);setRelatedPaper("");}}>{paperTypes.map(t=><option key={t}>{t}</option>)}</select></label>
         {uploadType==="Marking Scheme"&&<label>Related question paper (optional)<select value={relatedPaper} onChange={e=>setRelatedPaper(e.target.value)}><option value="">Not linked</option>{papers.filter(p=>p.grade===Number(uploadGrade)&&p.learning_area_id===uploadArea&&p.paper_type==="Question Paper").map(p=><option key={p.id} value={p.id}>{p.title} · {p.exam_year}</option>)}</select></label>}
