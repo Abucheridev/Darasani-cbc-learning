@@ -29,11 +29,12 @@ type LessonBlock =
   | { kind: "paragraph" | "dialogue"; lines: string[] };
 
 function renderInlineFormatting(text: string) {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**")
-      ? <strong key={index}>{part.slice(2, -2)}</strong>
-      : part
-  );
+  return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("__") && part.endsWith("__")) return <u key={index}>{part.slice(2, -2)}</u>;
+    return part;
+  });
 }
 
 function renderLessonContent(content: string) {
