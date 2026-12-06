@@ -46,8 +46,8 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const editorRef = useRef<HTMLTextAreaElement>(null);
-  const ownResources = useMemo(() => resources.filter(item => item.author_id === user.id), [resources, user.id]);
-  const sharedResources = useMemo(() => resources.filter(item => item.author_id !== user.id && item.is_published), [resources, user.id]);
+  const ownResources = useMemo(() => resources.filter(item => item.resource_type === "notes" && item.author_id === user.id), [resources, user.id]);
+  const sharedResources = useMemo(() => resources.filter(item => item.resource_type === "notes" && item.author_id !== user.id && item.is_published), [resources, user.id]);
   const visibleResources = useMemo(() => [...ownResources, ...sharedResources]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()), [ownResources, sharedResources]);
   const selectedArea = areas.find(item => item.id === areaId);
@@ -103,7 +103,7 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
     const before = content.slice(0, start);
     const after = content.slice(end);
     const lineStart = start === 0 || content[start - 1] === "\n";
-    const insertion = (linePrefix && lineStart ? linePrefix : "") + prefix + selected + suffix;
+    const insertion = linePrefix ? (lineStart ? linePrefix : "") + selected.split("\n").join("\n" + linePrefix) : prefix + selected + suffix;
     const next = before + insertion + after;
     setContent(next);
     requestAnimationFrame(() => {
@@ -189,15 +189,15 @@ export default function TeacherNotesWorkspace({ user, areas, resources, onRefres
         {selectedArea && <div className="tn-grade-note">These notes will be published under <strong>Grade {selectedArea.grade} · {selectedArea.name}</strong>.</div>}
         <label className="tn-title-field">Document title<input value={title} onChange={event => setTitle(event.target.value)} maxLength={180} placeholder="e.g. Introduction to fractions" /></label>
         <div className="tn-toolbar" role="toolbar" aria-label="Lesson formatting tools">
-          <button type="button" onClick={() => insertMarkup("# ", "", "")} title="Main heading"><Heading1 size={17}/></button>
-          <button type="button" onClick={() => insertMarkup("## ", "", "")} title="Subheading"><Heading2 size={17}/></button>
+          <button type="button" onClick={() => insertMarkup("", "", "# ")} title="Main heading"><Heading1 size={17}/></button>
+          <button type="button" onClick={() => insertMarkup("", "", "## ")} title="Subheading"><Heading2 size={17}/></button>
           <span/>
           <button type="button" onClick={() => insertMarkup("**", "**")} title="Bold"><Bold size={17}/></button>
           <button type="button" onClick={() => insertMarkup("*", "*")} title="Italic"><Italic size={17}/></button>
           <button type="button" onClick={() => insertMarkup("__", "__")} title="Underline"><Underline size={17}/></button>
           <span/>
-          <button type="button" onClick={() => insertMarkup("- ", "", "- ")} title="Bullet list"><List size={17}/></button>
-          <button type="button" onClick={() => insertMarkup("1. ", "", "1. ")} title="Numbered list"><ListOrdered size={17}/></button>
+          <button type="button" onClick={() => insertMarkup("", "", "- ")} title="Bullet list"><List size={17}/></button>
+          <button type="button" onClick={() => insertMarkup("", "", "1. ")} title="Numbered list"><ListOrdered size={17}/></button>
           <span/>
           <button type="button" onClick={() => setPreview({ id: "preview", topic_id: topicId, title: title || "Lesson preview", content, resource_type: "notes", resource_url: null, is_published: false, created_at: new Date().toISOString(), author_id: user.id })} title="Preview notes"><Eye size={17}/></button>
         </div>
