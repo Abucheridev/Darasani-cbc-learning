@@ -7,13 +7,14 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import CommunityWorkspace from "./CommunityWorkspace";
+import TeacherNotesWorkspace from "./TeacherNotesWorkspace";
 
 type Tab = "overview" | "classes" | "assignments" | "resources" | "progress" | "assistant" | "community" | "settings";
 type ClassGroup = { id: string; name: string; description: string | null; grade: number | null; class_code: string; learning_area_id: string | null; created_at: string };
 type Member = { id: string; group_id: string; student_id: string; status: string; joined_at: string };
 type Area = { id: string; name: string; grade: number; is_published: boolean };
 type Topic = { id: string; title: string; learning_area_id: string; is_published: boolean };
-type Resource = { id: string; topic_id: string; title: string; content: string | null; resource_type: string; resource_url: string | null; is_published: boolean; created_at: string };
+type Resource = { id: string; topic_id: string; author_id: string | null; title: string; content: string | null; resource_type: string; resource_url: string | null; is_published: boolean; created_at: string };
 type Assessment = { id: string; title: string; description: string | null; learning_area_id: string; time_limit_minutes: number | null; is_published: boolean; created_at: string };
 type Progress = { attempt_id?: string | null; class_id: string; class_name: string; grade: number; student_id: string; student_name: string; student_username: string | null; assessment_title: string; due_at: string | null; assigned_at: string; score: number | null; total_questions: number; completed_at: string | null; submission_status: string };
 
@@ -36,7 +37,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   const [classes, setClasses] = useState<ClassGroup[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
-  const [resourceTopics, setResourceTopics] = useState<Topic[]>([]);
   const [aiTopics, setAiTopics] = useState<Topic[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
   const [assessments, setAssessments] = useState<Assessment[]>([]);
@@ -66,13 +66,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   const [assignmentAssessment, setAssignmentAssessment] = useState("");
   const [assignmentDue, setAssignmentDue] = useState("");
 
-  const [resourceArea, setResourceArea] = useState("");
-  const [resourceTopic, setResourceTopic] = useState("");
-  const [resourceTitle, setResourceTitle] = useState("");
-  const [resourceType, setResourceType] = useState("notes");
-  const [resourceContent, setResourceContent] = useState("");
-  const [resourceUrl, setResourceUrl] = useState("");
-
   const [aiAction, setAiAction] = useState<"notes" | "questions" | "improve">("notes");
   const [aiArea, setAiArea] = useState("");
   const [aiTopic, setAiTopic] = useState("");
@@ -92,7 +85,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
       const [classResult, areaResult, resourceResult, assessmentResult] = await Promise.all([
         supabase.from("class_groups").select("id,name,description,grade,class_code,learning_area_id,created_at").eq("teacher_id", user.id).order("created_at", { ascending: false }),
         supabase.from("learning_areas").select("id,name,grade,is_published").eq("is_published", true).order("grade").order("name"),
-        supabase.from("learning_resources").select("id,topic_id,title,content,resource_type,resource_url,is_published,created_at").eq("author_id", user.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("learning_resources").select("id,topic_id,author_id,title,content,resource_type,resource_url,is_published,created_at").or(`author_id.eq.${user.id},is_published.eq.true`).order("created_at", { ascending: false }).limit(250),
         supabase.from("assessments").select("id,title,description,learning_area_id,time_limit_minutes,is_published,created_at").eq("creator_id", user.id).order("created_at", { ascending: false }).limit(100),
       ]);
       if (classResult.error) throw classResult.error;
@@ -118,19 +111,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
   }, [user.id]);
 
   useEffect(() => { void loadData(); }, [loadData]);
-
-  useEffect(() => {
-    if (!supabase || !resourceArea) { setResourceTopics([]); return; }
-    let active = true;
-    void supabase.from("topics").select("id,title,learning_area_id,is_published")
-      .eq("learning_area_id", resourceArea).eq("is_published", true).order("sort_order")
-      .then(({ data, error: topicError }) => {
-        if (!active) return;
-        if (topicError) setError(topicError.message);
-        setResourceTopics((data ?? []) as Topic[]);
-      });
-    return () => { active = false; };
-  }, [resourceArea]);
 
   useEffect(() => {
     if (!supabase || !aiArea) return;
@@ -206,32 +186,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     else { setNotice("Assessment assigned to the selected class."); setAssignmentDue(""); await loadData(); }
   };
 
-  const saveResource = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!supabase || !resourceTopic || !resourceTitle.trim()) return;
-    setBusy(true); setError(""); setNotice("");
-    const { error: insertError } = await supabase.from("learning_resources").insert({
-      topic_id: resourceTopic, title: resourceTitle.trim(), content: resourceContent.trim() || null,
-      resource_type: resourceType, resource_url: resourceUrl.trim() || null, author_id: user.id, is_published: true,
-    });
-    setBusy(false);
-    if (insertError) setError(insertError.message);
-    else { setNotice("Learning resource published."); setResourceTitle(""); setResourceContent(""); setResourceUrl(""); await loadData(); }
-  };
-
-  const editResource = async (resource: Resource) => {
-    if (!supabase) return;
-    const title = window.prompt("Edit resource title", resource.title);
-    if (title === null || !title.trim()) return;
-    const content = window.prompt("Edit resource content", resource.content ?? "");
-    if (content === null) return;
-    setBusy(true); setError(""); setNotice("");
-    const { error: updateError } = await supabase.from("learning_resources").update({ title: title.trim(), content }).eq("id", resource.id);
-    setBusy(false);
-    if (updateError) setError(updateError.message);
-    else { setNotice("Resource updated."); await loadData(); }
-  };
-
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !displayName.trim()) return;
@@ -240,14 +194,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
     setBusy(false);
     if (updateError) setError(updateError.message);
     else setNotice("Your teacher profile has been updated.");
-  };
-
-  const toggleResource = async (resource: Resource) => {
-    if (!supabase) return;
-    setBusy(true); setError("");
-    const { error: updateError } = await supabase.from("learning_resources").update({ is_published: !resource.is_published }).eq("id", resource.id);
-    setBusy(false);
-    if (updateError) setError(updateError.message); else await loadData();
   };
 
   const runAssistant = async (event: FormEvent<HTMLFormElement>) => {
@@ -377,20 +323,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
               {progress.length ? <div className="teacher-record-list">{Array.from(new Map(progress.map(row=>[row.class_id+row.assessment_title,row])).values()).map(row=><article key={row.class_id+row.assessment_title}><strong>{row.assessment_title}</strong><span>{row.class_name} · Grade {row.grade}</span><small>Due {row.due_at ? new Date(row.due_at).toLocaleString() : "No due date"}</small></article>)}</div> : <p className="teacher-muted">No assessments have been assigned yet.</p>}
             </section>
           </div>}
-          {tab === "resources" && <div className="teacher-columns">
-            <section className="teacher-panel"><span className="eyebrow">PUBLISH MATERIAL</span><h3>Add a learning resource</h3><form className="teacher-form" onSubmit={saveResource}>
-              <label>Learning area<select required value={resourceArea} onChange={e=>{setResourceArea(e.target.value);setResourceTopic("");}}><option value="">Choose a learning area</option>{areas.map(a=><option key={a.id} value={a.id}>Grade {a.grade} · {a.name}</option>)}</select></label>
-              <label>Topic<select required value={resourceTopic} onChange={e=>setResourceTopic(e.target.value)}><option value="">Choose a topic</option>{resourceTopics.filter(t=>t.learning_area_id===resourceArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
-              <label>Title<input required value={resourceTitle} onChange={e=>setResourceTitle(e.target.value)} maxLength={180} placeholder="Resource title"/></label>
-              <label>Resource type<select value={resourceType} onChange={e=>setResourceType(e.target.value)}><option value="notes">Lesson notes</option><option value="example">Worked example</option><option value="document">Document</option><option value="image">Image</option><option value="link">External link</option></select></label>
-              <label>Content<textarea value={resourceContent} onChange={e=>setResourceContent(e.target.value)} rows={7} placeholder="Write lesson notes or paste resource content"/></label>
-              <label>Resource URL (optional)<input type="url" value={resourceUrl} onChange={e=>setResourceUrl(e.target.value)} placeholder="https://…"/></label>
-              <button className="primary-button" disabled={busy||!resourceTopic}>Publish resource</button>
-            </form></section>
-            <section className="teacher-panel"><span className="eyebrow">YOUR MATERIALS</span><h3>Published resources</h3>
-              {!resources.length ? <p className="teacher-muted">You have not published any resources yet.</p> : <div className="teacher-record-list">{resources.map(resource=><article key={resource.id}><div><strong>{resource.title}</strong><span>{resource.resource_type} · {resource.is_published?"Published":"Unpublished"}</span></div><span className="teacher-inline-actions"><button onClick={()=>void editResource(resource)} disabled={busy}>Edit</button><button onClick={()=>void toggleResource(resource)} disabled={busy}>{resource.is_published?"Unpublish":"Publish"}</button></span></article>)}</div>}
-            </section>
-          </div>}
+          {tab === "resources" && <TeacherNotesWorkspace user={user} areas={areas} resources={resources} onRefresh={loadData} />}
           {tab === "progress" && <section className="teacher-panel"><span className="eyebrow">LEARNER REPORTS</span><h3>Student assessment progress</h3><div className="teacher-progress-summary"><div><strong>{progress.length}</strong><span>Assignment learner records</span></div><div><strong>{submittedCount}</strong><span>Submissions</span></div><div><strong>{progress.filter(p=>p.submission_status==="Not submitted").length}</strong><span>Not submitted</span></div></div>
             {!progress.length ? <p className="teacher-muted">Progress will appear here after you create a class, share its code with learners, create an assessment and assign it.</p> : <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{progress.map((row,index)=><tr key={row.attempt_id??row.student_id+row.class_id+index}><td>{row.student_name}<small>{row.student_username??row.student_id.slice(0,8)}</small></td><td>{row.class_name}</td><td>{row.assessment_title}</td><td>{row.score===null?"—":row.score+" / "+row.total_questions}</td><td>{row.submission_status}</td><td>{row.completed_at?new Date(row.completed_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
           </section>}
