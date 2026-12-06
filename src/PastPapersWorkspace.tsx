@@ -12,11 +12,13 @@ type Paper = {
   term: string | null; paper_type: string; related_paper_id: string | null;
   storage_path: string; original_filename: string; file_size_bytes: number;
   uploaded_by: string; is_published: boolean; created_at: string;
+  assessment_type: "KPSEA" | "KJSEA" | "General"; source_type: "knec_official" | "independent";
+  source_verified: boolean; source_reference: string | null;
   learning_areas?: { name: string } | null;
   topics?: { title: string } | null;
 };
 
-const paperTypes = ["Question Paper", "Marking Scheme", "Mock Examination", "Revision Paper"];
+const paperTypes = ["Question Paper", "Marking Scheme", "Mock Examination", "Revision Paper", "Sample Assessment"];
 const terms = ["Term 1", "Term 2", "Term 3", "Annual", "Other"];
 const formatSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -52,7 +54,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     setLoading(true); setError("");
     const [areaResult, paperResult, topicResult] = await Promise.all([
       supabase.from("learning_areas").select("id,name,grade").eq("is_published", true).order("grade").order("name"),
-      (() => { const query = supabase.from("past_papers").select("id,title,description,grade,learning_area_id,topic_id,exam_year,term,paper_type,related_paper_id,storage_path,original_filename,file_size_bytes,uploaded_by,is_published,created_at,learning_areas(name),topics(title)"); return (isAdmin ? query : query.eq("is_published", true)).order("exam_year", { ascending: false }).order("created_at", { ascending: false }).limit(500); })(),
+      (() => { const query = supabase.from("past_papers").select("id,title,description,grade,learning_area_id,topic_id,exam_year,term,paper_type,related_paper_id,storage_path,original_filename,file_size_bytes,uploaded_by,is_published,created_at,assessment_type,source_type,source_verified,source_reference,learning_areas(name),topics(title)"); return (isAdmin ? query : query.eq("is_published", true)).order("exam_year", { ascending: false }).order("created_at", { ascending: false }).limit(500); })(),
       supabase.from("topics").select("id,title,learning_area_id,is_published").eq("is_published", true).order("title")
     ]);
     if (areaResult.error) setError(areaResult.error.message);
@@ -94,6 +96,22 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     const { error: updateError } = await supabase.from("past_papers").update({ is_published: !paper.is_published }).eq("id", paper.id);
     if (updateError) { setError(updateError.message); return; }
     setNotice(paper.is_published ? "Paper unpublished." : "Paper published.");
+    await loadData();
+  };
+
+  const verifyKnecSource = async (paper: Paper) => {
+    if (!supabase || !isAdmin) return;
+    if (paper.source_type === "knec_official" && paper.source_verified) {
+      const { error: updateError } = await supabase.from("past_papers").update({ source_type: "independent", source_verified: false, source_reference: null }).eq("id", paper.id);
+      if (updateError) { setError(updateError.message); return; }
+      setNotice("KNEC verification removed; paper is now labelled independent.");
+    } else {
+      const evidence = window.prompt("Enter the official KNEC source URL or publication/reference that verifies this material:");
+      if (!evidence?.trim()) return;
+      const { error: updateError } = await supabase.from("past_papers").update({ source_type: "knec_official", source_verified: true, source_reference: evidence.trim() }).eq("id", paper.id);
+      if (updateError) { setError(updateError.message); return; }
+      setNotice("Paper verified and labelled as official KNEC material.");
+    }
     await loadData();
   };
 
@@ -142,6 +160,8 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     <div className="page-intro"><span className="eyebrow">REVISION LIBRARY</span><h2>Past Papers Library</h2><p>Find examination papers, mock examinations, revision papers and marking schemes for your CBC grade.</p></div>
     {error && <p className="past-papers-alert" role="alert">{error}</p>}
     {notice && <p className="past-papers-notice" role="status">{notice}</p>}
+    <section className="national-exam-collections" aria-label="National assessment collections"><div className="national-exam-heading"><span className="eyebrow">NATIONAL ASSESSMENTS</span><h3>Prepare for KPSEA and KJSEA</h3><p>Dedicated national assessment collections for Grade 6 and Grade 9.</p></div><div className="national-exam-cards"><button type="button" className={selectedGrade === "6" ? "national-exam-card active" : "national-exam-card"} onClick={()=>{setSelectedGrade("6");setSubject("");setTopicFilter("");setYear("");setTerm("");setKind("");}}><span>GRADE 6</span><strong>KPSEA</strong><small>Kenya Primary School Education Assessment</small></button><button type="button" className={selectedGrade === "9" ? "national-exam-card active" : "national-exam-card"} onClick={()=>{setSelectedGrade("9");setSubject("");setTopicFilter("");setYear("");setTerm("");setKind("");}}><span>GRADE 9</span><strong>KJSEA</strong><small>Kenya Junior School Education Assessment</small></button></div></section>
+    {(selectedGrade === "6" || selectedGrade === "9") && <div className="national-exam-info"><strong>{selectedGrade === "6" ? "KPSEA · Grade 6" : "KJSEA · Grade 9"}</strong><p>{selectedGrade === "6" ? "KPSEA assesses learning covered across Grades 4, 5 and 6." : "KJSEA assesses learning covered across Grades 7, 8 and 9."} Browse sample assessments, authorised past papers, practice papers and available marking schemes. KNEC-official materials are visibly distinguished from independent revision resources.</p></div>}
     <div className="past-papers-toolbar">
       <label>Grade<select value={selectedGrade} onChange={e=>{setSelectedGrade(e.target.value);setSubject("");setTopicFilter("");setYear("");}}>{[6,7,8,9].map(g=><option key={g} value={g}>Grade {g}</option>)}</select></label>
       <label>Learning area<select value={subject} onChange={e=>{setSubject(e.target.value);setTopicFilter("");}}><option value="">All learning areas</option>{areas.filter(a=>a.grade===Number(selectedGrade)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
@@ -154,13 +174,13 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     {loading ? <p>Loading past papers…</p> : visiblePapers.length === 0 ? <div className="past-papers-empty"><div className="empty-icon"><BookOpen size={28}/></div><h3>No papers found</h3><p>{papers.length === 0 ? "The library is ready, but no papers have been published yet. Teachers can upload authorised examination resources." : "Try changing the grade or filters to see available papers."}</p></div> :
       <div className="past-papers-list">{visiblePapers.map(paper=><article className="past-paper-card" key={paper.id}>
         <div className="past-paper-icon"><FileText size={23}/></div>
-        <div className="past-paper-details"><div className="past-paper-meta"><span>{paper.paper_type}</span><span>Grade {paper.grade}</span><span>{paper.exam_year}</span>{paper.term&&<span>{paper.term}</span>}</div><h3>{paper.title}</h3><p>{paper.learning_areas?.name ?? "Learning area"}{paper.topics?.title ? ` · ${paper.topics.title}` : ""}{paper.description ? ` · ${paper.description}` : ""}</p><small>{formatSize(paper.file_size_bytes)} · PDF</small></div>
-        <div className="past-paper-actions"><button className="text-button" onClick={()=>void openPaper(paper)}><Eye size={15}/> Preview</button><button className="primary-button" onClick={()=>void openPaper(paper,true)}><Download size={15}/> Download</button>{isAdmin&&<><button className="text-button" onClick={()=>void togglePublished(paper)}>{paper.is_published?<><EyeOff size={15}/> Unpublish</>:<><Eye size={15}/> Publish</>}</button><button className="text-button" onClick={()=>void deletePaper(paper)}><Trash2 size={15}/> Delete</button></>}</div>
+        <div className="past-paper-details"><div className="past-paper-meta"><span>{paper.paper_type}</span><span>{paper.assessment_type}</span><span>Grade {paper.grade}</span><span>{paper.exam_year}</span>{paper.term&&<span>{paper.term}</span>}<span className={paper.source_type === "knec_official" && paper.source_verified ? "source-official" : "source-independent"}>{paper.source_type === "knec_official" && paper.source_verified ? "KNEC official · verified" : "Independent revision"}</span></div><h3>{paper.title}</h3><p>{paper.learning_areas?.name ?? "Learning area"}{paper.topics?.title ? ` · ${paper.topics.title}` : ""}{paper.description ? ` · ${paper.description}` : ""}</p><small>{formatSize(paper.file_size_bytes)} · PDF</small></div>
+        <div className="past-paper-actions"><button className="text-button" onClick={()=>void openPaper(paper)}><Eye size={15}/> Preview</button><button className="primary-button" onClick={()=>void openPaper(paper,true)}><Download size={15}/> Download</button>{isAdmin&&<><button className="text-button" onClick={()=>void verifyKnecSource(paper)}>{paper.source_type === "knec_official" && paper.source_verified ? "Remove KNEC verification" : "Verify KNEC source"}</button><button className="text-button" onClick={()=>void togglePublished(paper)}>{paper.is_published?<><EyeOff size={15}/> Unpublish</>:<><Eye size={15}/> Publish</>}</button><button className="text-button" onClick={()=>void deletePaper(paper)}><Trash2 size={15}/> Delete</button></>}</div>
       </article>)}</div>}
     {isTeacher && user && <section className="past-paper-upload">
-      <div className="past-paper-upload-heading"><UploadCloud size={22}/><div><span className="eyebrow">TEACHER TOOLS</span><h3>Upload a past paper</h3><p>Upload PDFs you have permission to share. Published papers become visible in the student library immediately.</p></div></div>
+      <div className="past-paper-upload-heading"><UploadCloud size={22}/><div><span className="eyebrow">TEACHER TOOLS</span><h3>Upload a past paper</h3><p>Upload PDFs you have permission to share. Published papers become visible in the student library immediately. Teacher uploads are labelled independent revision material unless an administrator verifies the original KNEC source.</p></div></div>
       <form className="past-paper-form" onSubmit={uploadPaper}>
-        <label>Paper title<input required minLength={3} maxLength={180} value={uploadTitle} onChange={e=>setUploadTitle(e.target.value)} placeholder="e.g. Grade 7 Mathematics End-Term Examination"/></label>
+        <label>Paper title<input required minLength={3} maxLength={180} value={uploadTitle} onChange={e=>setUploadTitle(e.target.value)} placeholder="e.g. KPSEA Mathematics Sample Assessment"/></label>
         <label>Grade<select value={uploadGrade} onChange={e=>{setUploadGrade(e.target.value);setUploadArea("");}}>{[6,7,8,9].map(g=><option key={g} value={g}>Grade {g}</option>)}</select></label>
         <label>Learning area<select required value={uploadArea} onChange={e=>setUploadArea(e.target.value)}><option value="">Choose learning area</option>{areas.filter(a=>a.grade===Number(uploadGrade)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         <label>Topic (optional)<select value={uploadTopic} onChange={e=>setUploadTopic(e.target.value)}><option value="">No specific topic</option>{topics.filter(t=>t.learning_area_id===uploadArea).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
