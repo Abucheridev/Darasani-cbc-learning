@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  Activity, BookOpen, Brain, Bell, Check, ChevronRight, ClipboardList, GraduationCap,
+  Activity, BookOpen, Brain, Bell, Check, ChevronRight, ClipboardList, FileText, GraduationCap,
   LayoutDashboard, LogOut, Plus, RefreshCw, Sparkles, Users, Settings, Moon, Sun
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import CommunityWorkspace from "./CommunityWorkspace";
 import TeacherNotesWorkspace from "./TeacherNotesWorkspace";
+import PastPapersWorkspace from "./PastPapersWorkspace";
 
-type Tab = "overview" | "classes" | "assignments" | "resources" | "progress" | "assistant" | "community" | "settings";
+type Tab = "overview" | "classes" | "assignments" | "resources" | "past-papers" | "progress" | "assistant" | "community" | "settings";
 type ClassGroup = { id: string; name: string; description: string | null; grade: number | null; class_code: string; learning_area_id: string | null; created_at: string };
 type Member = { id: string; group_id: string; student_id: string; status: string; joined_at: string };
 type Area = { id: string; name: string; grade: number; is_published: boolean };
@@ -23,6 +24,7 @@ const tabs: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "classes", label: "My classes", icon: Users },
   { id: "assignments", label: "Assignments", icon: ClipboardList },
   { id: "resources", label: "Learning resources", icon: BookOpen },
+  { id: "past-papers", label: "Past papers", icon: FileText },
   { id: "progress", label: "Student progress", icon: Activity },
   { id: "assistant", label: "AI teaching assistant", icon: Brain },
   { id: "community", label: "Community", icon: Users },
@@ -324,6 +326,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
             </section>
           </div>}
           {tab === "resources" && <TeacherNotesWorkspace user={user} areas={areas} resources={resources} onRefresh={loadData} />}
+          {tab === "past-papers" && <PastPapersWorkspace user={user} grade={`Grade ${areas[0]?.grade ?? 6}`} isTeacher />}
           {tab === "progress" && <section className="teacher-panel"><span className="eyebrow">LEARNER REPORTS</span><h3>Student assessment progress</h3><div className="teacher-progress-summary"><div><strong>{progress.length}</strong><span>Assignment learner records</span></div><div><strong>{submittedCount}</strong><span>Submissions</span></div><div><strong>{progress.filter(p=>p.submission_status==="Not submitted").length}</strong><span>Not submitted</span></div></div>
             {!progress.length ? <p className="teacher-muted">Progress will appear here after you create a class, share its code with learners, create an assessment and assign it.</p> : <div className="teacher-table-wrap"><table className="teacher-table"><thead><tr><th>Student</th><th>Class</th><th>Assessment</th><th>Score</th><th>Status</th><th>Submitted</th></tr></thead><tbody>{progress.map((row,index)=><tr key={row.attempt_id??row.student_id+row.class_id+index}><td>{row.student_name}<small>{row.student_username??row.student_id.slice(0,8)}</small></td><td>{row.class_name}</td><td>{row.assessment_title}</td><td>{row.score===null?"—":row.score+" / "+row.total_questions}</td><td>{row.submission_status}</td><td>{row.completed_at?new Date(row.completed_at).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
           </section>}
