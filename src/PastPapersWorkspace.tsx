@@ -86,7 +86,8 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     if (Number(uploadYear) < 2000 || Number(uploadYear) > new Date().getFullYear() + 1) { setError("Enter a valid examination year."); return; }
     setUploading(true);
     const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100);
-    const storagePath = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+    const uploadToken = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    const storagePath = `${user.id}/${uploadToken}-${safeName}`;
     const { error: storageError } = await supabase.storage.from("past-papers").upload(storagePath, file, { contentType: "application/pdf", upsert: false });
     if (storageError) { setUploading(false); setError(storageError.message); return; }
     const { error: insertError } = await supabase.from("past_papers").insert({
