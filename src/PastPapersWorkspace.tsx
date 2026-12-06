@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { BookOpen, Download, Eye, FileText, RefreshCw, Search, UploadCloud } from "lucide-react";
+import { BookOpen, Download, Eye, EyeOff, FileText, RefreshCw, Search, Trash2, UploadCloud } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Area = { id: string; name: string; grade: number };
@@ -20,7 +20,7 @@ const paperTypes = ["Question Paper", "Marking Scheme", "Mock Examination", "Rev
 const terms = ["Term 1", "Term 2", "Term 3", "Annual", "Other"];
 const formatSize = (bytes: number) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
-export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher = false }: { user: User | null; grade?: string; isTeacher?: boolean }) {
+export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher = false, isAdmin = false }: { user: User | null; grade?: string; isTeacher?: boolean; isAdmin?: boolean }) {
   const initialGrade = Number(grade.match(/\d+/)?.[0] ?? 6);
   const [selectedGrade, setSelectedGrade] = useState(String(initialGrade));
   const [areas, setAreas] = useState<Area[]>([]);
@@ -52,7 +52,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     setLoading(true); setError("");
     const [areaResult, paperResult, topicResult] = await Promise.all([
       supabase.from("learning_areas").select("id,name,grade").eq("is_published", true).order("grade").order("name"),
-      supabase.from("past_papers").select("id,title,description,grade,learning_area_id,topic_id,exam_year,term,paper_type,related_paper_id,storage_path,original_filename,file_size_bytes,uploaded_by,is_published,created_at,learning_areas(name),topics(title)").eq("is_published", true).order("exam_year", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+      (() => { const query = supabase.from("past_papers").select("id,title,description,grade,learning_area_id,topic_id,exam_year,term,paper_type,related_paper_id,storage_path,original_filename,file_size_bytes,uploaded_by,is_published,created_at,learning_areas(name),topics(title)"); return (isAdmin ? query : query.eq("is_published", true)).order("exam_year", { ascending: false }).order("created_at", { ascending: false }).limit(500); })(),
       supabase.from("topics").select("id,title,learning_area_id,is_published").eq("is_published", true).order("title")
     ]);
     if (areaResult.error) setError(areaResult.error.message);
@@ -77,7 +77,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     `${paper.title} ${paper.description ?? ""} ${paper.learning_areas?.name ?? ""} ${paper.exam_year}`.toLowerCase().includes(search.trim().toLowerCase())
   ), [papers, selectedGrade, subject, topicFilter, year, term, kind, search]);
 
-  const availableTopics = useMemo(() => topics.filter(t => !subject || t.learning_area_id === subject), [topics, subject]);
+  const availableTopics = useMemo(() => topics.filter(t => (!subject || t.learning_area_id === subject) && areas.some(a => a.id === t.learning_area_id && a.grade === Number(selectedGrade))), [topics, areas, subject, selectedGrade]);
 
   const availableYears = useMemo(() => [...new Set(papers.filter(p => p.grade === Number(selectedGrade)).map(p => p.exam_year))].sort((a,b)=>b-a), [papers, selectedGrade]);
 
@@ -89,7 +89,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     window.location.assign(data.signedUrl);
   };
 
-  const uploadPaper = async (event: FormEvent<HTMLFormElement>) => {
+  const togglePublished = async (paper: Paper) => {\n    if (!supabase || !isAdmin) return;\n    const { error: updateError } = await supabase.from("past_papers").update({ is_published: !paper.is_published }).eq("id", paper.id);\n    if (updateError) { setError(updateError.message); return; }\n    setNotice(paper.is_published ? "Paper unpublished." : "Paper published.");\n    await loadData();\n  };\n\n  const deletePaper = async (paper: Paper) => {\n    if (!supabase || !isAdmin || !window.confirm(`Permanently delete “${paper.title}” and its PDF?`)) return;\n    const { error: storageError } = await supabase.storage.from("past-papers").remove([paper.storage_path]);\n    if (storageError) { setError(storageError.message); return; }\n    const { error: deleteError } = await supabase.from("past_papers").delete().eq("id", paper.id);\n    if (deleteError) { setError(deleteError.message); return; }\n    setNotice("Paper and PDF deleted.");\n    await loadData();\n  };\n\n  const uploadPaper = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !user || !isTeacher || !file || !uploadArea) return;
     setError(""); setNotice("");
@@ -125,8 +125,8 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     {error && <p className="past-papers-alert" role="alert">{error}</p>}
     {notice && <p className="past-papers-notice" role="status">{notice}</p>}
     <div className="past-papers-toolbar">
-      <label>Grade<select value={selectedGrade} onChange={e=>{setSelectedGrade(e.target.value);setSubject("");setYear("");}}>{[6,7,8,9].map(g=><option key={g} value={g}>Grade {g}</option>)}</select></label>
-      <label>Learning area<select value={subject} onChange={e=>setSubject(e.target.value)}><option value="">All learning areas</option>{areas.filter(a=>a.grade===Number(selectedGrade)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+      <label>Grade<select value={selectedGrade} onChange={e=>{setSelectedGrade(e.target.value);setSubject("");setTopicFilter("");setYear("");}}>{[6,7,8,9].map(g=><option key={g} value={g}>Grade {g}</option>)}</select></label>
+      <label>Learning area<select value={subject} onChange={e=>{setSubject(e.target.value);setTopicFilter("");}}><option value="">All learning areas</option>{areas.filter(a=>a.grade===Number(selectedGrade)).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
       <label>Topic<select value={topicFilter} onChange={e=>setTopicFilter(e.target.value)}><option value="">All topics</option>{availableTopics.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
       <label>Year<select value={year} onChange={e=>setYear(e.target.value)}><option value="">All years</option>{availableYears.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
       <label>Term<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">All terms</option>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
@@ -137,7 +137,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
       <div className="past-papers-list">{visiblePapers.map(paper=><article className="past-paper-card" key={paper.id}>
         <div className="past-paper-icon"><FileText size={23}/></div>
         <div className="past-paper-details"><div className="past-paper-meta"><span>{paper.paper_type}</span><span>Grade {paper.grade}</span><span>{paper.exam_year}</span>{paper.term&&<span>{paper.term}</span>}</div><h3>{paper.title}</h3><p>{paper.learning_areas?.name ?? "Learning area"}{paper.topics?.title ? ` · ${paper.topics.title}` : ""}{paper.description ? ` · ${paper.description}` : ""}</p><small>{formatSize(paper.file_size_bytes)} · PDF</small></div>
-        <div className="past-paper-actions"><button className="text-button" onClick={()=>void openPaper(paper)}><Eye size={15}/> Preview</button><button className="primary-button" onClick={()=>void openPaper(paper,true)}><Download size={15}/> Download</button></div>
+        <div className="past-paper-actions"><button className="text-button" onClick={()=>void openPaper(paper)}><Eye size={15}/> Preview</button><button className="primary-button" onClick={()=>void openPaper(paper,true)}><Download size={15}/> Download</button>{isAdmin&&<><button className="text-button" onClick={()=>void togglePublished(paper)}>{paper.is_published?<><EyeOff size={15}/> Unpublish</>:<><Eye size={15}/> Publish</>}</button><button className="text-button" onClick={()=>void deletePaper(paper)}><Trash2 size={15}/> Delete</button></>}</div>
       </article>)}</div>}
     {isTeacher && user && <section className="past-paper-upload">
       <div className="past-paper-upload-heading"><UploadCloud size={22}/><div><span className="eyebrow">TEACHER TOOLS</span><h3>Upload a past paper</h3><p>Upload PDFs you have permission to share. Published papers become visible in the student library immediately.</p></div></div>
@@ -149,7 +149,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
         <label>Examination year<input type="number" min="2000" max={new Date().getFullYear()+1} required value={uploadYear} onChange={e=>setUploadYear(e.target.value)}/></label>
         <label>Term<select value={uploadTerm} onChange={e=>setUploadTerm(e.target.value)}>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
         <label>Paper type<select value={uploadType} onChange={e=>{setUploadType(e.target.value);setRelatedPaper("");}}>{paperTypes.map(t=><option key={t}>{t}</option>)}</select></label>
-        {uploadType==="Marking Scheme"&&<label>Related question paper (optional)<select value={relatedPaper} onChange={e=>setRelatedPaper(e.target.value)}><option value="">Not linked</option>{papers.filter(p=>p.grade===Number(uploadGrade)&&p.learning_area_id===uploadArea&&p.paper_type==="Question Paper").map(p=><option key={p.id} value={p.id}>{p.title} · {p.exam_year}</option>)}</select></label>}
+        {uploadType==="Marking Scheme"&&<label>Related question paper (optional)<select value={relatedPaper} onChange={e=>setRelatedPaper(e.target.value)}><option value="">Not linked</option>{papers.filter(p=>p.grade===Number(uploadGrade)&&p.learning_area_id===uploadArea&&["Question Paper","Mock Examination"].includes(p.paper_type)).map(p=><option key={p.id} value={p.id}>{p.title} · {p.exam_year}</option>)}</select></label>}
         <label className="past-paper-description">Description (optional)<textarea rows={3} maxLength={500} value={uploadDescription} onChange={e=>setUploadDescription(e.target.value)} placeholder="Add useful context for learners"/></label>
         <label className="past-paper-file">PDF file<input required type="file" accept="application/pdf,.pdf" onChange={e=>setFile(e.target.files?.[0]??null)}/><small>PDF only · Maximum 15 MB</small></label>
         <button className="primary-button" disabled={uploading||!file||!uploadArea}>{uploading?"Uploading…":"Upload and publish"} <UploadCloud size={16}/></button>
