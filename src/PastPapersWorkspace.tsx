@@ -74,7 +74,7 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     if (!user) { setError("Sign in to preview or download past papers."); return; }
     const { data, error: signedError } = await supabase.storage.from("past-papers").createSignedUrl(paper.storage_path, 300, download ? { download: paper.original_filename } : undefined);
     if (signedError || !data?.signedUrl) { setError(signedError?.message ?? "Could not create a secure paper link."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    window.location.assign(data.signedUrl);
   };
 
   const uploadPaper = async (event: FormEvent<HTMLFormElement>) => {
