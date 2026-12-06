@@ -10,9 +10,8 @@ import {
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import CommunityWorkspace from "./CommunityWorkspace";
-import PastPapersWorkspace from "./PastPapersWorkspace";
 
-type Page = "home" | "learn" | "practice" | "past-papers" | "tutor" | "progress" | "community" | "updates";
+type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "updates";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type UpdateCheckState = "checking" | "current" | "available" | "error";
 type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
@@ -163,7 +162,6 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
   { id: "home", label: "Overview", icon: BookOpen },
   { id: "learn", label: "Learning areas", icon: GraduationCap },
   { id: "practice", label: "Practice & quizzes", icon: ClipboardCheck },
-  { id: "past-papers", label: "Past papers", icon: BookMarked },
   { id: "tutor", label: "AI learning tutor", icon: Brain },
   { id: "progress", label: "My progress", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
@@ -824,7 +822,7 @@ export default function App() {
           </article>;})()}
           {sessionFinished&&<div className="practice-result"><div className="empty-icon"><Trophy size={30}/></div><h3>{practiceMode==="quiz"?"Quiz complete!":"Practice session complete!"}</h3><p>You answered {score} out of {sessionQuestions.length} questions correctly.</p><strong className="result-score">{Math.round((score/Math.max(sessionQuestions.length,1))*100)}%</strong>{user?<p>{practiceSaveError || (practiceSaving ? "Saving your result…" : sessionSaved ? "Your result has been saved to My Progress." : "Preparing to save your result…")}</p>:<p><button className="text-button" onClick={()=>{setAuthMode("signup");setShowAuth(true);}}>Create an account</button> to save this result and track your improvement.</p>}<button className="primary-button" onClick={()=>{setSessionQuestions([]);setSessionFinished(false);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);}}>Try again <ChevronRight size={16}/></button></div>}
         </section>}
-        {page==="past-papers" ? <PastPapersWorkspace user={user} grade={grade} isAdmin={profile?.role === "admin"} /> : page==="progress" ? <section className="progress-workspace">
+        {page==="progress" ? <section className="progress-workspace">
           {!user ? <div className="empty-state"><div className="empty-icon"><Trophy size={32}/></div><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your progress starts here</h2><p>Create a learner account to save your learning activity, quiz scores, achievements and improvement over time.</p><div className="progress-actions"><button className="primary-button" onClick={()=>{setAuthMode("signup");setAuthError(null);setShowAuth(true);}}>Create learner account <ChevronRight size={17}/></button><button className="text-button" onClick={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}}>Already have an account? Sign in</button></div></div> :
           <><div className="page-intro"><span className="eyebrow">YOUR LEARNING JOURNEY</span><h2>Your learning progress</h2><p>Track your completed practice sessions, quiz scores and achievements over time.</p></div>
           {progressLoading && <p>Loading your progress…</p>}{progressError && <p role="alert">Could not load progress: {progressError}</p>}
