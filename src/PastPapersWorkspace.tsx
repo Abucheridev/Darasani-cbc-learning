@@ -89,7 +89,25 @@ export default function PastPapersWorkspace({ user, grade = "Grade 6", isTeacher
     window.location.assign(data.signedUrl);
   };
 
-  const togglePublished = async (paper: Paper) => {\n    if (!supabase || !isAdmin) return;\n    const { error: updateError } = await supabase.from("past_papers").update({ is_published: !paper.is_published }).eq("id", paper.id);\n    if (updateError) { setError(updateError.message); return; }\n    setNotice(paper.is_published ? "Paper unpublished." : "Paper published.");\n    await loadData();\n  };\n\n  const deletePaper = async (paper: Paper) => {\n    if (!supabase || !isAdmin || !window.confirm(`Permanently delete “${paper.title}” and its PDF?`)) return;\n    const { error: storageError } = await supabase.storage.from("past-papers").remove([paper.storage_path]);\n    if (storageError) { setError(storageError.message); return; }\n    const { error: deleteError } = await supabase.from("past_papers").delete().eq("id", paper.id);\n    if (deleteError) { setError(deleteError.message); return; }\n    setNotice("Paper and PDF deleted.");\n    await loadData();\n  };\n\n  const uploadPaper = async (event: FormEvent<HTMLFormElement>) => {
+  const togglePublished = async (paper: Paper) => {
+    if (!supabase || !isAdmin) return;
+    const { error: updateError } = await supabase.from("past_papers").update({ is_published: !paper.is_published }).eq("id", paper.id);
+    if (updateError) { setError(updateError.message); return; }
+    setNotice(paper.is_published ? "Paper unpublished." : "Paper published.");
+    await loadData();
+  };
+
+  const deletePaper = async (paper: Paper) => {
+    if (!supabase || !isAdmin || !window.confirm(`Permanently delete “${paper.title}” and its PDF?`)) return;
+    const { error: storageError } = await supabase.storage.from("past-papers").remove([paper.storage_path]);
+    if (storageError) { setError(storageError.message); return; }
+    const { error: deleteError } = await supabase.from("past_papers").delete().eq("id", paper.id);
+    if (deleteError) { setError(deleteError.message); return; }
+    setNotice("Paper and PDF deleted.");
+    await loadData();
+  };
+
+  const uploadPaper = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !user || !isTeacher || !file || !uploadArea) return;
     setError(""); setNotice("");
