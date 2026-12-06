@@ -8,6 +8,9 @@
 /* Consistent lesson-note hierarchy */
 .lesson-list{display:grid;gap:14px}
 .lesson-card{padding:22px;margin-bottom:18px}
+.lesson-card.worked-example-card{border-left:4px solid var(--green)}
+.worked-example-hint{margin:9px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.dark .lesson-card.worked-example-card{border-left-color:#8fc69b}
 .lesson-card-heading{padding-bottom:16px;border-bottom:1px solid var(--line)}
 .lesson-card-heading h3{font:800 21px/1.35 Manrope,sans-serif;margin:7px 0 0}
 .lesson-content{white-space:normal;overflow-wrap:anywhere;font-size:14px;line-height:1.8;color:var(--muted);padding:20px 22px}
@@ -392,11 +395,14 @@
 .tn-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 0}
 .tn-intro h3{margin:4px 0 6px;font:800 19px Manrope,sans-serif}
 .tn-intro p{margin:0;max-width:650px;color:var(--muted);font-size:11px;line-height:1.65}
+.tn-create-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.tn-create-actions .primary-button,.tn-create-actions .secondary-button{display:inline-flex;align-items:center;gap:6px}
 .tn-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:16px;align-items:start}
 .tn-editor-panel,.tn-library-panel{min-width:0;display:grid;gap:13px}
 .tn-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tn-meta-grid label,.tn-title-field,.tn-content-label{display:grid;gap:6px;color:var(--muted);font-size:11px;font-weight:700}
 .tn-meta-grid select,.tn-title-field input,.tn-content-label textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:var(--surface);color:inherit;font:inherit;font-size:12px}
+.tn-meta-grid label:first-child{grid-column:1/-1}
 .tn-title-field input{font-size:14px;font-weight:700}
 .tn-content-label textarea{resize:vertical;min-height:280px;line-height:1.75;font-size:13px;font-family:Arial,sans-serif}
 .tn-grade-note{padding:9px 11px;border-radius:8px;background:rgba(48,120,70,.08);color:var(--muted);font-size:10px}
@@ -443,9 +449,10 @@
 .dark .tn-preview-dialog{background:var(--surface);color:#edf4ee}
 .dark .tn-preview-content h2{color:#b8e0c2}
 @media(max-width:1000px){.tn-layout{grid-template-columns:1fr}}
-@media(max-width:620px){.tn-intro{align-items:flex-start;flex-direction:column}.tn-intro .primary-button{width:100%;justify-content:center}.tn-meta-grid{grid-template-columns:1fr}.tn-editor-panel,.tn-library-panel{padding:14px}.tn-content-label textarea{min-height:230px}.tn-editor-footer{align-items:stretch;flex-direction:column}.tn-editor-footer>div{display:grid;grid-template-columns:1fr 1fr}.tn-editor-footer>div button{justify-content:center}.tn-preview-dialog{padding:16px}}
+@media(max-width:620px){.tn-intro{align-items:flex-start;flex-direction:column}.tn-create-actions{width:100%;display:grid;grid-template-columns:1fr}.tn-create-actions button{width:100%;justify-content:center}.tn-intro .primary-button{width:100%;justify-content:center}.tn-meta-grid{grid-template-columns:1fr}.tn-editor-panel,.tn-library-panel{padding:14px}.tn-content-label textarea{min-height:230px}.tn-editor-footer{align-items:stretch;flex-direction:column}.tn-editor-footer>div{display:grid;grid-template-columns:1fr 1fr}.tn-editor-footer>div button{justify-content:center}.tn-preview-dialog{padding:16px}}
 
-.tn-editor-footer .secondary-button{min-height:38px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--green);font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.tn-editor-footer .secondary-button,.tn-create-actions .secondary-button{min-height:38px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--green);font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.tn-create-actions .secondary-button:hover{background:rgba(48,120,70,.08);border-color:#b9d8c0}
 .tn-editor-footer .secondary-button:hover{background:rgba(48,120,70,.08);border-color:#b9d8c0}
 .tn-editor-footer .secondary-button:disabled{opacity:.55;cursor:wait}
 .dark .tn-editor-footer .secondary-button{background:#203328;border-color:#405d47;color:#c8e6ce}
