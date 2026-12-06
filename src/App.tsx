@@ -45,8 +45,9 @@ function renderLessonContent(content: string) {
     "Learning objectives", "Introduction", "Key concepts", "Key terms",
     "Language focus", "Topic-specific concepts and examples", "Applying the knowledge",
     "Guided learning activities", "Guided practice", "Common errors to avoid",
-    "Summary and self-assessment", "Worked examples", "Examples",
-    "Practice activities", "Assessment", "Revision questions",
+    "Summary and self-assessment", "Worked examples", "Examples", "Problem",
+    "What we need to find", "Step-by-step solution", "Final answer", "Check your answer",
+    "Why this works", "Common mistake", "Practice activities", "Assessment", "Revision questions",
     "Learning activities", "Conclusion", "Kenyan context and assessment"
   ];
   const blocks: LessonBlock[] = [];
@@ -719,19 +720,22 @@ export default function App() {
           {resourcesError && <p role="alert">Could not load lessons: {resourcesError}</p>}
           {!resourcesLoading && !resourcesError && resources.length === 0 && <div className="empty-state">
             <div className="empty-icon"><BookOpen size={32}/></div>
-            <h2>No lessons published yet</h2>
-            <p>There are no published lesson notes for this topic yet. Please check back later.</p>
+            <h2>No learning materials published yet</h2>
+            <p>There are no lesson notes or worked examples for this topic yet. Please check back later.</p>
           </div>}
           <div className="lesson-list">
             {resources.map((resource, index) => {
               const resourceTitle = String(resource.title ?? "Learning resource");
-              const resourceType = String(resource.resource_type ?? "Lesson");
+              const resourceType = String(resource.resource_type ?? "notes");
+              const isWorkedExample = resourceType === "example";
+              const resourceTypeLabel = isWorkedExample ? "Worked example" : resourceType.replace(/_/g, " ");
               const resourceContent = String(resource.content ?? "");
               const resourceUrl = String(resource.resource_url ?? "");
-              return <article className="lesson-card" key={String(resource.id ?? resourceTitle + index)}>
+              return <article className={isWorkedExample ? "lesson-card worked-example-card" : "lesson-card"} key={String(resource.id ?? resourceTitle + index)}>
                 <div className="lesson-card-heading">
-                  <span className="eyebrow">{resourceType.replace(/_/g, " ")}</span>
+                  <span className="eyebrow">{resourceTypeLabel}</span>
                   <h3>{resourceTitle}</h3>
+                  {isWorkedExample && <p className="worked-example-hint">Follow the steps below and pay attention to how each part leads to the answer.</p>}
                 </div>
                 {resourceContent && <div className="lesson-content">{renderLessonContent(resourceContent)}</div>}
                 {resourceUrl && <a className="area-link" href={resourceUrl} target="_blank" rel="noreferrer">Open learning material <ChevronRight size={15}/></a>}
