@@ -688,6 +688,41 @@ export default function App() {
     return <TeacherDashboard user={user} fullName={profile.full_name || user.email || "Teacher"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
   }
 
+  // Learning content is never rendered for visitors without an authenticated session.
+  if (!user) {
+    return <div className="auth-gate">
+      <header className="auth-gate-brand">
+        <img src="/darasani-mark.svg" alt="" />
+        <div><strong>Darasani</strong><span>Your Learning Companion</span></div>
+      </header>
+      <main className="auth-gate-card">
+        <span className="eyebrow">ACCOUNT REQUIRED</span>
+        <h1>{authAccountType === "teacher" ? "Teacher sign in" : authMode === "signin" ? "Welcome back" : "Join Darasani"}</h1>
+        <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
+        <div className="auth-gate-switch" role="group" aria-label="Account type">
+          <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
+          <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
+        </div>
+        <form onSubmit={handleAuthSubmit}>
+          {authMode === "signup" && authAccountType === "student" && <>
+            <label>Full name<input value={authFullName} onChange={e => setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name" /></label>
+            <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
+          </>}
+          <label>{authAccountType === "teacher" ? "Teacher email" : "Student username"}
+            <input type={authAccountType === "teacher" ? "email" : "text"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "teacher" ? "email" : "username"} placeholder={authAccountType === "teacher" ? "Enter your teacher email" : "Enter your username"} minLength={authAccountType === "teacher" ? undefined : 3} maxLength={authAccountType === "teacher" ? undefined : 30} />
+          </label>
+          <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /></label>
+          {authError && <p className="auth-error" role="alert">{authError}</p>}
+          {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
+          <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
+        </form>
+        {authAccountType === "student" && <p className="auth-switch">{authMode === "signin" ? "New to Darasani?" : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>}
+        <p className="auth-gate-note">Darasani keeps learner accounts and progress private.</p>
+      </main>
+      <footer className="auth-gate-footer">© {new Date().getFullYear()} Darasani · Created by Lyryk Technologies</footer>
+    </div>;
+  }
+
   return <div className={dark ? "app dark" : "app"}>
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><img src="/darasani-mark.svg" alt=""/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
