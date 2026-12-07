@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+<title id="title">Angles around a point</title><desc id="desc">Angles around a point add up to 360°</desc>
+<style>.heading{font:700 30px Arial,sans-serif;fill:#172554}.sub{font:18px Arial,sans-serif;fill:#475569}.label{font:700 23px Arial,sans-serif;fill:#172554}.small{font:18px Arial,sans-serif;fill:#334155}.equation{font:700 34px Arial,sans-serif;fill:#1d4ed8}</style>
+<rect width="960" height="540" rx="24" fill="#fff"/><text x="55" y="65" class="heading">Angles around a point</text><text x="55" y="100" class="sub">Angles around a point add up to 360°</text>
+<circle cx="420" cy="275" r="8" fill="#172554"/><path d="M420 275L420 95M420 275L610 275M420 275L300 420M420 275L245 190" stroke="#2457a7" stroke-width="6" stroke-linecap="round"/><path d="M420 205A70 70 0 0 1 490 275" fill="none" stroke="#d97706" stroke-width="5"/><text x="510" y="210" class="label">90°</text><text x="650" y="270" class="equation">Total = 360°</text>
+<text x="55" y="505" class="sub">Darasani • Grade 7 learning diagram</text></svg>
