@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+<title id="title">A simple electric circuit</title><desc id="desc">A closed circuit allows current to flow</desc>
+<style>.heading{font:700 30px Arial,sans-serif;fill:#172554}.sub{font:18px Arial,sans-serif;fill:#475569}.label{font:700 23px Arial,sans-serif;fill:#172554}.small{font:18px Arial,sans-serif;fill:#334155}.equation{font:700 34px Arial,sans-serif;fill:#1d4ed8}</style>
+<rect width="960" height="540" rx="24" fill="#fff"/><text x="55" y="65" class="heading">A simple electric circuit</text><text x="55" y="100" class="sub">A closed circuit allows current to flow</text>
+<path d="M220 180H650V390H220Z" fill="none" stroke="#2457a7" stroke-width="7"/><path d="M220 255H300M350 255H390" stroke="#2457a7" stroke-width="7"/><path d="M300 220V290M350 230V280" stroke="#d97706" stroke-width="6"/><circle cx="650" cy="285" r="55" fill="#fef3c7" stroke="#b45309" stroke-width="5"/><path d="M620 255L680 315M680 255L620 315" stroke="#b45309" stroke-width="5"/><text x="325" y="335" text-anchor="middle" class="small">Cell</text><text x="650" y="380" text-anchor="middle" class="small">Lamp</text>
+<text x="55" y="505" class="sub">Darasani • Grade 7 learning diagram</text></svg>

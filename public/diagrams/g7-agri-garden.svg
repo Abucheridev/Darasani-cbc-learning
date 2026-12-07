@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+<title id="title">Framed suspended garden</title><desc id="desc">A raised frame supports a growing container</desc>
+<style>.heading{font:700 30px Arial,sans-serif;fill:#172554}.sub{font:18px Arial,sans-serif;fill:#475569}.label{font:700 23px Arial,sans-serif;fill:#172554}.small{font:18px Arial,sans-serif;fill:#334155}.equation{font:700 34px Arial,sans-serif;fill:#1d4ed8}</style>
+<rect width="960" height="540" rx="24" fill="#fff"/><text x="55" y="65" class="heading">Framed suspended garden</text><text x="55" y="100" class="sub">A raised frame supports a growing container</text>
+<path d="M220 170V420M740 170V420M220 200H740M220 420H740" stroke="#8b5a2b" stroke-width="12" fill="none"/><path d="M300 200L360 310H600L660 200" fill="#d6a66b" stroke="#a16207" stroke-width="5"/><path d="M380 310V210M480 310V190M580 310V210" stroke="#16834a" stroke-width="6"/><circle cx="380" cy="200" r="24" fill="#86efac"/><circle cx="480" cy="180" r="28" fill="#86efac"/><circle cx="580" cy="200" r="24" fill="#86efac"/><text x="480" y="470" text-anchor="middle" class="small">Support frame and planting container</text>
+<text x="55" y="505" class="sub">Darasani • Grade 7 learning diagram</text></svg>
