@@ -728,7 +728,8 @@ export default function App() {
               const resourceTitle = String(resource.title ?? "Learning resource");
               const resourceType = String(resource.resource_type ?? "notes");
               const isWorkedExample = resourceType === "example";
-              const resourceTypeLabel = isWorkedExample ? "Worked example" : resourceType.replace(/_/g, " ");
+              const isDiagram = resourceType === "image";
+              const resourceTypeLabel = isWorkedExample ? "Worked example" : isDiagram ? "Diagram" : resourceType.replace(/_/g, " ");
               const resourceContent = String(resource.content ?? "");
               const resourceUrl = String(resource.resource_url ?? "");
               return <article className={isWorkedExample ? "lesson-card worked-example-card" : "lesson-card"} key={String(resource.id ?? resourceTitle + index)}>
@@ -737,8 +738,9 @@ export default function App() {
                   <h3>{resourceTitle}</h3>
                   {isWorkedExample && <p className="worked-example-hint">Follow the steps below and pay attention to how each part leads to the answer.</p>}
                 </div>
-                {resourceContent && <div className="lesson-content">{renderLessonContent(resourceContent)}</div>}
-                {resourceUrl && <a className="area-link" href={resourceUrl} target="_blank" rel="noreferrer">Open learning material <ChevronRight size={15}/></a>}
+                {isDiagram && resourceUrl && <figure className="lesson-diagram"><img src={resourceUrl} alt={resourceTitle} loading="lazy" />{resourceContent && <figcaption>{resourceContent}</figcaption>}</figure>}
+                {resourceContent && !isDiagram && <div className="lesson-content">{renderLessonContent(resourceContent)}</div>}
+                {resourceUrl && !isDiagram && <a className="area-link" href={resourceUrl} target="_blank" rel="noreferrer">Open learning material <ChevronRight size={15}/></a>}
                 {!resourceContent && !resourceUrl && <p>This resource does not have reading content yet.</p>}
               </article>;
             })}
