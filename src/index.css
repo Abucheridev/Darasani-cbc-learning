@@ -528,3 +528,25 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .lesson-diagram{margin:16px 0 4px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .lesson-diagram img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:8px}
 .lesson-diagram figcaption{margin:9px 2px 2px;font-size:11px;line-height:1.6;color:var(--muted)}
+
+
+/* Visitors must authenticate before any learning interface is rendered. */
+.auth-gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:28px 18px;background:linear-gradient(145deg,#f4f8f3 0%,#edf3ed 55%,#f8f5ec 100%);color:#1d2b22}
+.auth-gate-brand{display:flex;align-items:center;gap:12px}
+.auth-gate-brand img{width:46px;height:46px;object-fit:contain}
+.auth-gate-brand div{display:flex;flex-direction:column;gap:2px}
+.auth-gate-brand strong{font:800 22px Manrope,sans-serif;letter-spacing:-.5px}
+.auth-gate-brand span{font-size:12px;color:#66736a}
+.auth-gate-card{width:min(100%,440px);padding:30px;background:#fff;border:1px solid #e2e9e2;border-radius:20px;box-shadow:0 18px 60px rgba(24,54,32,.10)}
+.auth-gate-card h1{font:800 28px Manrope,sans-serif;letter-spacing:-.7px;margin:8px 0}
+.auth-gate-card>p{font-size:13px;line-height:1.65;color:#68746b;margin:0 0 20px}
+.auth-gate-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:#f0f4f0;border-radius:10px;margin-bottom:18px}
+.auth-gate-switch button{border:0;border-radius:7px;background:transparent;padding:10px;font:700 13px inherit;color:#66736a;cursor:pointer}
+.auth-gate-switch button.active{background:#fff;color:#245c39;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.auth-gate-card form{display:flex;flex-direction:column;gap:13px}
+.auth-gate-card label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
+.auth-gate-card input,.auth-gate-card select{width:100%;border:1px solid #dce5dc;border-radius:9px;padding:12px;background:#fff;color:#1d2b22;font:inherit}
+.auth-gate-card form .primary-button{width:100%;justify-content:center;margin-top:4px}
+.auth-gate-note{text-align:center!important;font-size:11px!important;margin:20px 0 0!important}
+.auth-gate-footer{font-size:11px;color:#778178;text-align:center}
+@media(max-width:480px){.auth-gate{justify-content:flex-start;padding-top:42px}.auth-gate-card{padding:24px 20px}.auth-gate-card h1{font-size:25px}}
