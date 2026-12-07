@@ -541,7 +541,7 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .auth-gate-card h1{font:800 28px Manrope,sans-serif;letter-spacing:-.7px;margin:8px 0}
 .auth-gate-card>p{font-size:13px;line-height:1.65;color:#68746b;margin:0 0 20px}
 .auth-gate-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:#f0f4f0;border-radius:10px;margin-bottom:18px}
-.auth-gate-switch button{border:0;border-radius:7px;background:transparent;padding:10px;font:700 13px inherit;color:#66736a;cursor:pointer}
+.auth-gate-switch button{border:0;border-radius:7px;background:transparent;padding:10px;font-family:inherit;font-size:13px;font-weight:700;color:#66736a;cursor:pointer}
 .auth-gate-switch button.active{background:#fff;color:#245c39;box-shadow:0 1px 5px rgba(0,0,0,.08)}
 .auth-gate-card form{display:flex;flex-direction:column;gap:13px}
 .auth-gate-card label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700}
