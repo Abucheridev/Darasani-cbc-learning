@@ -388,26 +388,37 @@ export default function App() {
     const result = authMode === "signin"
       ? await client.auth.signInWithPassword({ email, password: authPassword })
       : await client.auth.signUp({ email, password: authPassword, options: { data: {
-          account_type: "student", username: identity, full_name: authFullName.trim(), grade: Number(authGrade)
+          account_type: authAccountType,
+          ...(authAccountType === "student" ? { username: identity, grade: Number(authGrade) } : {}),
+          full_name: authFullName.trim()
         } } });
     setAuthBusy(false);
     if (result.error) { setAuthError(result.error.message); return; }
     if (result.data.session) {
       const { data: account } = await client.from("profiles")
         .select("role").eq("id", result.data.session.user.id).maybeSingle();
-      const expectedRole = authAccountType;
+      const expectedRole = authMode === "signup" && authAccountType === "teacher" ? "pending_teacher" : authAccountType;
       if (account?.role !== expectedRole) {
         await client.auth.signOut();
         setAuthError(authAccountType === "teacher"
-          ? "This account is not registered with the teacher role. Use your teacher email or contact Darasani support."
+          ? "This account is not approved as a teacher account yet. Please wait for Darasani administrator approval."
           : "This sign-in is not a student account. Please use a student username.");
+        return;
+      }
+      if (authMode === "signup" && authAccountType === "teacher") {
+        await client.auth.signOut();
+        setAuthMessage("Your teacher registration has been submitted. Your account must be approved by a Darasani administrator before you can sign in.");
+        setAuthMode("signin");
+        setAuthPassword("");
         return;
       }
       setShowAuth(false);
       setAuthPassword("");
       setAuthMessage(null);
     } else {
-      setAuthMessage("Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
+      setAuthMessage(authAccountType === "teacher"
+        ? "Your teacher registration has been submitted. Check your email for confirmation if requested. An administrator must approve your account before you can sign in."
+        : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
     }
   };
 
@@ -697,14 +708,14 @@ export default function App() {
       </header>
       <main className="auth-gate-card">
         <span className="eyebrow">ACCOUNT REQUIRED</span>
-        <h1>{authAccountType === "teacher" ? "Teacher sign in" : authMode === "signin" ? "Welcome back" : "Join Darasani"}</h1>
+        <h1>{authAccountType === "teacher" ? (authMode === "signup" ? "Teacher registration" : "Teacher sign in") : authMode === "signin" ? "Welcome back" : "Join Darasani"}</h1>
         <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
         <div className="auth-gate-switch" role="group" aria-label="Account type">
           <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
           <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
         </div>
         <form onSubmit={handleAuthSubmit}>
-          {authMode === "signup" && authAccountType === "student" && <>
+          {authMode === "signup" && <>
             <label>Full name<input value={authFullName} onChange={e => setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name" /></label>
             <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
@@ -716,7 +727,7 @@ export default function App() {
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
         </form>
-        {authAccountType === "student" && <p className="auth-switch">{authMode === "signin" ? "New to Darasani?" : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>}
+        <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : "New to Darasani?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? (authAccountType === "teacher" ? "Register as a teacher" : "Create an account") : "Sign in"}</button></p>
         <p className="auth-gate-note">Darasani keeps learner accounts and progress private.</p>
       </main>
       <footer className="auth-gate-footer">© {new Date().getFullYear()} Darasani · Created by Lyryk Technologies</footer>
