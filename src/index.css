@@ -522,3 +522,9 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .dark .source-official{background:#203c2a;color:#b9e7c4}
 .dark .source-independent{background:#333a40;color:#d0d6db}
 @media(max-width:620px){.national-exam-collections{padding:13px}.national-exam-cards{grid-template-columns:1fr 1fr}.national-exam-card{padding:11px}.national-exam-card strong{font-size:18px}}
+
+
+/* Responsive educational diagrams in topic lessons */
+.lesson-diagram{margin:16px 0 4px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.lesson-diagram img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:8px}
+.lesson-diagram figcaption{margin:9px 2px 2px;font-size:11px;line-height:1.6;color:var(--muted)}
