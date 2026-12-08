@@ -241,6 +241,7 @@ export default function App() {
   const [tutorMessages, setTutorMessages] = useState<Array<{role:"user"|"model";content:string}>>([]);
   const [tutorInput, setTutorInput] = useState("");
   const [tutorLanguage, setTutorLanguage] = useState<"en"|"sw">("en");
+  const [tutorMode, setTutorMode] = useState<"chat"|"questions"|"summary"|"more_notes">("chat");
   const [tutorBusy, setTutorBusy] = useState(false);
   const [tutorError, setTutorError] = useState<string | null>(null);
 
@@ -431,10 +432,10 @@ export default function App() {
     event.preventDefault();
     const client = supabase;
     const message = tutorInput.trim();
-    if (!client || !user || !message || !selectedTopicId || tutorBusy) return;
+    if (!client || !user || (!message && tutorMode === "chat") || !selectedTopicId || tutorBusy) return;
     if (message.length > 1500) { setTutorError("Please keep your question under 1,500 characters."); return; }
     const selectedGrade = Number(grade.match(/\\d+/)?.[0] ?? 6);
-    const nextHistory = [...tutorMessages, { role: "user" as const, content: message }];
+    const nextHistory = message ? [...tutorMessages, { role: "user" as const, content: message }] : tutorMessages;
     setTutorMessages(nextHistory);
     setTutorInput("");
     setTutorBusy(true);
@@ -443,6 +444,7 @@ export default function App() {
       const { data, error } = await client.functions.invoke("ai-tutor", {
         body: {
           message,
+          mode: tutorMode,
           topic_id: selectedTopicId,
           grade: selectedGrade,
           language: tutorLanguage,
@@ -456,7 +458,7 @@ export default function App() {
       if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error(typeof data?.error === "string" ? data.error : "The AI tutor returned an empty response. Please try again.");
       }
-      setTutorMessages(current => [...current, { role: "model", content: data.reply }]);
+      setTutorMessages(current => [...current, ...(message ? [] : []), { role: "model", content: data.reply }]);
     } catch (error) {
       setTutorMessages(current => current.filter((item, index) => !(index === current.length - 1 && item.role === "user" && item.content === message)));
       setTutorInput(message);
@@ -896,15 +898,21 @@ export default function App() {
             </div>
             {!selectedTopicId ? <div className="tutor-empty"><Brain size={28}/><strong>Choose a learning area and topic</strong><span>Your tutor will use the selected topic and any published lesson notes to guide its explanation.</span></div> : <>
               <div className="tutor-context"><strong>{selectedAreaName}</strong><span>{selectedTopicName} · Grade {grade.match(/\\d+/)?.[0]??"6"}</span><button className="text-button" onClick={()=>{setTutorMessages([]);setTutorError(null);}}>New conversation</button></div>
+              <div className="tutor-mode-picker" role="group" aria-label="Choose learning support">
+                <button type="button" className={tutorMode==="chat"?"active":""} onClick={()=>setTutorMode("chat")} disabled={tutorBusy}>Ask tutor</button>
+                <button type="button" className={tutorMode==="questions"?"active":""} onClick={()=>setTutorMode("questions")} disabled={tutorBusy}>Practice questions</button>
+                <button type="button" className={tutorMode==="summary"?"active":""} onClick={()=>setTutorMode("summary")} disabled={tutorBusy}>Topic summary</button>
+                <button type="button" className={tutorMode==="more_notes"?"active":""} onClick={()=>setTutorMode("more_notes")} disabled={tutorBusy}>More notes</button>
+              </div>
               <div className="tutor-chat" aria-live="polite">
-                {tutorMessages.length===0&&<div className="tutor-welcome"><div className="empty-icon"><Sparkles size={26}/></div><strong>What would you like to understand?</strong><p>Ask a question about this topic. I can explain ideas, work through examples and check your understanding.</p></div>}
+                {tutorMessages.length===0&&<div className="tutor-welcome"><div className="empty-icon"><Sparkles size={26}/></div><strong>Choose how you want to learn</strong><p>Select practice questions, a topic summary, more detailed notes, or ask the tutor a question. Everything will be based on your selected topic.</p></div>}
                 {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message assistant"}><span>{item.role==="user"?"You":"Darasani AI tutor"}</span><p>{item.content}</p></article>)}
                 {tutorBusy&&<div className="tutor-thinking"><span className="tutor-spinner"/> Darasani is preparing an explanation…</div>}
                 {tutorError&&<p className="tutor-error" role="alert">{tutorError}</p>}
               </div>
               <form className="tutor-composer" onSubmit={sendTutorMessage}>
-                <textarea value={tutorInput} onChange={e=>setTutorInput(e.target.value)} maxLength={1500} rows={3} placeholder={tutorLanguage==="sw"?"Andika swali lako kuhusu mada hii…":"Ask a question about this topic…"} disabled={tutorBusy}/>
-                <div><span>{tutorInput.length}/1500 · Use your textbooks and ask your teacher when you need more help.</span><button className="primary-button" type="submit" disabled={tutorBusy||!tutorInput.trim()}>{tutorBusy?"Thinking…":"Send question"} <ChevronRight size={16}/></button></div>
+                <textarea value={tutorInput} onChange={e=>setTutorInput(e.target.value)} maxLength={1500} rows={3} placeholder={tutorMode==="chat"?(tutorLanguage==="sw"?"Andika swali lako kuhusu mada hii…":"Ask a question about this topic…"):"Optional: tell the tutor what you want to focus on…"} disabled={tutorBusy}/>
+                <div><span>{tutorInput.length}/1500 · Use your textbooks and ask your teacher when you need more help.</span><button className="primary-button" type="submit" disabled={tutorBusy||(tutorMode==="chat"&&!tutorInput.trim())}>{tutorBusy?"Preparing…":tutorMode==="questions"?"Generate questions":tutorMode==="summary"?"Create summary":tutorMode==="more_notes"?"Create more notes":"Send question"} <ChevronRight size={16}/></button></div>
               </form>
             </>}
           </>}
