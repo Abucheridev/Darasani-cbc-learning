@@ -402,13 +402,13 @@ export default function App() {
       if (account?.role !== expectedRole) {
         await client.auth.signOut();
         setAuthError(authAccountType === "teacher"
-          ? "This account is not approved as a teacher account yet. Please wait for Darasani administrator approval."
+          ? "This account is not approved as a teacher account yet. Please wait for Darasani CBC administrator approval."
           : "This sign-in is not a student account. Please use a student username.");
         return;
       }
       if (authMode === "signup" && authAccountType === "teacher") {
         await client.auth.signOut();
-        setAuthMessage("Your teacher registration has been submitted. Your account must be approved by a Darasani administrator before you can sign in.");
+        setAuthMessage("Your teacher registration has been submitted. Your account must be approved by a Darasani CBC administrator before you can sign in.");
         setAuthMode("signin");
         setAuthPassword("");
         return;
@@ -695,7 +695,7 @@ export default function App() {
   const title = nav.find(n => n.id === page)?.label ?? "Overview";
 
   if (user && profileLoading) {
-    return <div className="app"><div className="teacher-loading">Loading your Darasani account…</div></div>;
+    return <div className="app"><div className="teacher-loading">Loading your Darasani CBC account…</div></div>;
   }
   if (user && profile?.role === "teacher") {
     return <TeacherDashboard user={user} fullName={profile.full_name || user.email || "Teacher"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
