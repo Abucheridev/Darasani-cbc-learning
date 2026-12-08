@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
   if (action === "questions") instruction = "Create exactly "+count+" assessment questions at difficulty "+difficulty+". Return ONLY valid JSON (no Markdown fences) as an array. Every item must have question_text, question_type (one of mcq, true_false, fill_blank, short_answer), options (array for mcq and true_false, null otherwise), correct_answer (string), explanation (string), difficulty (Beginner, Easy, Intermediate, Advanced). For mcq, provide 4 options and ensure correct_answer exactly matches one option. For true_false options must be [\"True\",\"False\"]. Mix formats and avoid duplicates. Questions must be answerable and unambiguous.";
   if (action === "improve") instruction = "Improve the supplied teacher draft for accuracy, clarity, age appropriateness, structure and CBC classroom usefulness. Preserve the teacher's intended meaning; do not add unsupported factual claims. Return only the improved content. Teacher draft:\n"+existingContent;
   // One explicitly free-tier model only. Never retry or switch models after a quota response.
-  const model = "gemini-3.8-flash";
+  const model = "gemini-3.5-flash-lite";
   let providerResponse: Response;
   try {
     providerResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", {
