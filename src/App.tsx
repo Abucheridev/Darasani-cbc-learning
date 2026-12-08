@@ -458,7 +458,7 @@ export default function App() {
       if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error(typeof data?.error === "string" ? data.error : "The AI tutor returned an empty response. Please try again.");
       }
-      setTutorMessages(current => [...current, ...(message ? [] : []), { role: "model", content: data.reply }]);
+      setTutorMessages(current => [...current, { role: "model", content: data.reply }]);
     } catch (error) {
       setTutorMessages(current => current.filter((item, index) => !(index === current.length - 1 && item.role === "user" && item.content === message)));
       setTutorInput(message);
