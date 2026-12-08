@@ -57,8 +57,8 @@ Deno.serve(async (req: Request) => {
   const requestedGrade = Number(body.grade);
   const historyInput = Array.isArray(body.history) ? body.history.slice(-4) : [];
 
-  if (message.length < 2 || message.length > 1500) {
-    return json({ error: "Your question must be between 2 and 1,500 characters." }, 400);
+  if ((mode === "chat" && message.length < 2) || message.length > 1500) {
+    return json({ error: "Enter a question of at least 2 characters, or choose a topic learning mode." }, 400);
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(topicId)) {
     return json({ error: "Choose a published topic before asking your tutor." }, 400);
