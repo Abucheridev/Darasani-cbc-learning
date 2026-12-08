@@ -53,43 +53,39 @@ create table if not exists public.parent_student_links (
   constraint parent_student_links_distinct_users check (parent_id <> student_id)
 );
 
+-- This table already exists in Darasani; extend it without discarding its existing links.
+alter table public.parent_student_links
+  add column if not exists requested_at timestamptz not null default now(),
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists reviewed_by uuid;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conrelid = 'public.parent_student_links'::regclass
+       and conname = 'parent_student_links_reviewed_by_fkey'
+  ) then
+    alter table public.parent_student_links
+      add constraint parent_student_links_reviewed_by_fkey
+      foreign key (reviewed_by) references public.profiles(id) on delete set null;
+  end if;
+end;
+$$;
+
 alter table public.parent_student_links enable row level security;
 grant select, update on public.parent_student_links to authenticated;
+revoke insert on public.parent_student_links from authenticated;
 
+drop policy if exists "Parents and students can view their link requests" on public.parent_student_links;
+drop policy if exists "Parents can request a student link" on public.parent_student_links;
+drop policy if exists "Students can respond to their link requests" on public.parent_student_links;
 drop policy if exists "Users can view their parent student links" on public.parent_student_links;
+drop policy if exists "Students can review parent link requests" on public.parent_student_links;
+
 create policy "Users can view their parent student links"
 on public.parent_student_links for select to authenticated
 using (parent_id = (select auth.uid()) or student_id = (select auth.uid()));
-
-create or replace function public.protect_parent_link_identity_fields()
-returns trigger
-language plpgsql
-set search_path = ''
-as $body$
-begin
-  if current_setting('request.jwt.claim.role', true) = 'authenticated' then
-    new.parent_id := old.parent_id;
-    new.student_id := old.student_id;
-    new.requested_at := old.requested_at;
-  end if;
-  return new;
-end;
-$body$;
-
-drop trigger if exists protect_parent_link_identity_before_update on public.parent_student_links;
-create trigger protect_parent_link_identity_before_update
-before update on public.parent_student_links
-for each row execute function public.protect_parent_link_identity_fields();
-
-drop policy if exists "Students can review parent link requests" on public.parent_student_links;
-create policy "Students can review parent link requests"
-on public.parent_student_links for update to authenticated
-using (student_id = (select auth.uid()) and status = 'pending')
-with check (
-  student_id = (select auth.uid())
-  and status in ('approved', 'rejected')
-  and reviewed_by = (select auth.uid())
-);
 
 -- A user must not be able to promote their own account or alter their student identity.
 create or replace function public.protect_profile_identity_fields()
