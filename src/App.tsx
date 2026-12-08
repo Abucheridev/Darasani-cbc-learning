@@ -401,7 +401,7 @@ export default function App() {
       return;
     }
     if (authAccountType !== "student" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
-      setAuthError("Enter the email address registered to your teacher account.");
+      setAuthError("Enter a valid email address.");
       return;
     }
     setAuthBusy(true);
