@@ -267,7 +267,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
             difficulty: allowedDifficulties.includes(String(item.difficulty))
               ? String(item.difficulty)
               : (allowedDifficulties.includes(aiDifficulty) ? aiDifficulty : "Easy"),
-            is_published: publish,
+            is_published: false,
           };
         });
         const { data: insertedQuestions, error: questionError } = await supabase
@@ -278,7 +278,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
           creator_id: user.id,
           title: aiTitle.trim() || "AI-assisted CBC assessment",
           description: "AI-assisted CBC assessment. Review all questions before assigning to learners.",
-          is_published: publish,
+          is_published: false,
           time_limit_minutes: Number(aiTimeLimit) || null,
         }).select("id").single();
         if (assessmentError || !assessment) throw assessmentError ?? new Error("Assessment could not be created.");
@@ -287,6 +287,15 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
         }));
         const { error: linkError } = await supabase.from("assessment_questions").insert(links);
         if (linkError) throw linkError;
+        if (publish) {
+          const questionIds = insertedQuestions.map((question: { id: string }) => question.id);
+          const { error: publishQuestionsError } = await supabase.from("questions")
+            .update({ is_published: true }).in("id", questionIds);
+          if (publishQuestionsError) throw publishQuestionsError;
+          const { error: publishAssessmentError } = await supabase.from("assessments")
+            .update({ is_published: true }).eq("id", assessment.id);
+          if (publishAssessmentError) throw publishAssessmentError;
+        }
         if (publish && aiClass) {
           const { error: assignError } = await supabase.from("class_assignments").insert({
             group_id: aiClass, assessment_id: assessment.id, assigned_by: user.id,
