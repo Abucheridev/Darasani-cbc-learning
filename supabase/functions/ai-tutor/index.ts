@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
   ].join("\n\n");
 
   // One explicitly free-tier model only. Never retry or switch models after a quota response.
-  const model = "gemini-3.8-flash";
+  const model = "gemini-3.5-flash-lite";
   let geminiResponse: Response;
   try {
     geminiResponse = await fetch(
