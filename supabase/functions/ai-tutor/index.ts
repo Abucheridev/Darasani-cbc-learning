@@ -252,6 +252,7 @@ Deno.serve(async (req: Request) => {
     subject: subjectName,
     topic: topicName,
     tokens_used: tokensUsed,
-    notes_available: Boolean(notes),\n    mode,
+    notes_available: Boolean(notes),
+    mode,
   });
 });
