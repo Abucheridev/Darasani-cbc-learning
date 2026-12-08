@@ -170,25 +170,25 @@ jobs:
 
       - name: Prepare public APK release asset
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Darasani.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Darasani-CBC.apk"
 
       - name: Publish APK download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.app_version.outputs.version }}
-          name: Darasani Android v${{ steps.app_version.outputs.version }}
+          name: Darasani CBC Android v${{ steps.app_version.outputs.version }}
           body: |
-            Darasani CBC Learning for Android, version ${{ steps.app_version.outputs.version }}.
+            Darasani CBC for Android, version ${{ steps.app_version.outputs.version }}.
 
             Download the signed APK below. Package: com.darasani.learning.
-          files: ${{ runner.temp }}/Darasani.apk
+          files: ${{ runner.temp }}/Darasani-CBC.apk
           overwrite_files: true
           make_latest: true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: darasani-release-apk
+          name: darasani-cbc-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
