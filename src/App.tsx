@@ -425,7 +425,7 @@ export default function App() {
         await client.auth.signOut();
         setAuthError(authAccountType === "teacher"
           ? "This account is not approved as a teacher account yet. Please wait for Darasani CBC administrator approval."
-          : "This sign-in is not a student account. Please use a student username.");
+          : authAccountType === "parent"\n            ? "This sign-in is not a parent account. Please use your parent email address."\n            : "This sign-in is not a student account. Please use a student username.");
         return;
       }
       if (authMode === "signup" && authAccountType === "teacher") {
@@ -441,7 +441,7 @@ export default function App() {
     } else {
       setAuthMessage(authAccountType === "teacher"
         ? "Your teacher registration has been submitted. Check your email for confirmation if requested. An administrator must approve your account before you can sign in."
-        : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
+        : authAccountType === "parent"\n          ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child."\n          : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
     }
   };
 
@@ -741,7 +741,7 @@ export default function App() {
         <form onSubmit={handleAuthSubmit}>
           {authMode === "signup" && <>
             <label>Full name<input value={authFullName} onChange={e => setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name" /></label>
-            <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
+          </>}\n          {authMode === "signup" && authAccountType === "student" && <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
           <label>{authAccountType === "teacher" ? "Teacher email" : "Student username"}
             <input type={authAccountType === "teacher" ? "email" : "text"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "teacher" ? "email" : "username"} placeholder={authAccountType === "teacher" ? "Enter your teacher email" : "Enter your username"} minLength={authAccountType === "teacher" ? undefined : 3} maxLength={authAccountType === "teacher" ? undefined : 30} />
