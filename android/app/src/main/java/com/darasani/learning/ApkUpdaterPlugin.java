@@ -53,7 +53,7 @@ public class ApkUpdaterPlugin extends Plugin {
             return;
         }
 
-        File downloadDirectory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File downloadDirectory = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         if (downloadDirectory == null) {
             call.reject("Darasani could not access its update download folder.");
             return;
@@ -71,7 +71,7 @@ public class ApkUpdaterPlugin extends Plugin {
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setAllowedOverMetered(true);
         request.setAllowedOverRoaming(false);
-        request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, APK_FILE_NAME);
+        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, APK_FILE_NAME);
 
         final long downloadId;
         call.setKeepAlive(true);
@@ -131,7 +131,7 @@ public class ApkUpdaterPlugin extends Plugin {
         };
 
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED);
 
     }
 }
