@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
+import ParentDashboard from "./ParentDashboard";
+import StudentParentRequests from "./StudentParentRequests";
 import CommunityWorkspace from "./CommunityWorkspace";
 
 type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "updates";
@@ -16,7 +18,7 @@ type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type UpdateCheckState = "checking" | "current" | "available" | "error";
 type ApkUpdaterPlugin = { downloadAndInstall(options: { url: string }): Promise<{ downloadId: number }> };
 const ApkUpdater = registerPlugin<ApkUpdaterPlugin>("ApkUpdater");
-type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null };
+type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null; student_code: string | null };
 type PracticeProgress = { id: string; grade: number; mode: "practice" | "quiz"; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
 type PracticeQuestion = {
   id: string; topic_id: string; question_text: string; question_type: string;
@@ -226,7 +228,7 @@ export default function App() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
-  const [authAccountType, setAuthAccountType] = useState<"student" | "teacher">("student");
+  const [authAccountType, setAuthAccountType] = useState<"student" | "parent" | "teacher">("student");
   const [authUsername, setAuthUsername] = useState("");
   const [authFullName, setAuthFullName] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -326,7 +328,7 @@ export default function App() {
     let mounted = true;
     setProfile(null);
     setProfileLoading(true);
-    void supabase.from("profiles").select("id, full_name, username, role, grade")
+    void supabase.from("profiles").select("id, full_name, username, role, grade, student_code")
       .eq("id", user.id).maybeSingle().then(({ data }) => {
         if (!mounted) return;
         if (data) {
@@ -405,7 +407,7 @@ export default function App() {
     setAuthBusy(true);
     setAuthError(null);
     setAuthMessage(null);
-    const email = authAccountType === "teacher" ? identity : identity + "@students.darasani.invalid";
+    const email = authAccountType === "student" ? identity + "@students.darasani.invalid" : identity;
     const result = authMode === "signin"
       ? await client.auth.signInWithPassword({ email, password: authPassword })
       : await client.auth.signUp({ email, password: authPassword, options: { data: {
@@ -717,7 +719,7 @@ export default function App() {
   if (user && profileLoading) {
     return <div className="app"><div className="teacher-loading">Loading your Darasani CBC account…</div></div>;
   }
-  if (user && profile?.role === "teacher") {
+  if (user && profile?.role === "parent") {\n    return <ParentDashboard user={user} fullName={profile.full_name || user.email || "Parent"} onSignOut={() => { void supabase?.auth.signOut(); }} />;\n  }\n  if (user && profile?.role === "teacher") {
     return <TeacherDashboard user={user} fullName={profile.full_name || user.email || "Teacher"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
   }
 
@@ -730,11 +732,11 @@ export default function App() {
       </header>
       <main className="auth-gate-card">
         <span className="eyebrow">ACCOUNT REQUIRED</span>
-        <h1>{authAccountType === "teacher" ? (authMode === "signup" ? "Teacher registration" : "Teacher sign in") : authMode === "signin" ? "Welcome back" : "Join Darasani CBC"}</h1>
+        <h1>{authMode === "signup" ? `${authAccountType === "student" ? "Student" : authAccountType === "parent" ? "Parent" : "Teacher"} registration` : authAccountType === "teacher" ? "Teacher sign in" : authAccountType === "parent" ? "Parent sign in" : "Welcome back"}</h1>
         <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
         <div className="auth-gate-switch" role="group" aria-label="Account type">
           <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
-          <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
+          <button type="button" className={authAccountType === "parent" ? "active" : ""} onClick={() => { setAuthAccountType("parent"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Parent</button>\n          <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
         </div>
         <form onSubmit={handleAuthSubmit}>
           {authMode === "signup" && <>
@@ -749,7 +751,7 @@ export default function App() {
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
         </form>
-        <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? (authAccountType === "teacher" ? "Register as a teacher" : "Create an account") : "Sign in"}</button></p>
+        <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : authAccountType === "parent" ? "New parent?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
         <p className="auth-gate-note">Darasani CBC keeps learner accounts and progress private.</p>
       </main>
       <footer className="auth-gate-footer">© {new Date().getFullYear()} Darasani CBC · Created by Lyryk Technologies</footer>
