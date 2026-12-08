@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { Activity, BookOpen, CheckCircle2, GraduationCap, Link2, LogOut, RefreshCw, Search, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
@@ -43,7 +44,7 @@ export default function ParentDashboard({ user, fullName, onSignOut }: { user: U
 
   useEffect(() => { void loadData(); }, [loadData]);
 
-  const requestLink = async (event: React.FormEvent<HTMLFormElement>) => {
+  const requestLink = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !studentCode.trim()) return;
     setBusy(true); setError(""); setNotice("");
