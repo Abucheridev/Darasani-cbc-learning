@@ -20,6 +20,7 @@ export default function StudentParentRequests() {
 
   const review = async (id: string, approve: boolean) => {
     if (!supabase) return;
+    if (approve && !window.confirm("Only approve this request if you recognise and trust this parent or guardian. Approve access to your learning reports?")) return;
     setBusyId(id); setError("");
     const { error: reviewError } = await supabase.rpc("review_parent_link_request", { p_request_id: id, p_approve: approve });
     setBusyId("");
