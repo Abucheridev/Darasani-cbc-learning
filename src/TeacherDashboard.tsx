@@ -198,7 +198,7 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
 
   const runAssistant = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!supabase || !aiTopic) return;
+    if (!supabase || !aiTopic || busy) return;
     setBusy(true); setError(""); setNotice(""); setAiGenerated("");
     const { data, error: invokeError } = await supabase.functions.invoke("teacher-ai", {
       body: {
@@ -207,34 +207,79 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
         difficulty: aiDifficulty, question_count: Number(aiCount),
       },
     });
+    setBusy(false);
     if (invokeError || !data?.generated) {
-      setBusy(false); setError(typeof data?.error === "string" ? data.error : invokeError?.message ?? "The AI assistant could not generate content.");
+      setError(typeof data?.error === "string" ? data.error : invokeError?.message ?? "The AI assistant could not generate content.");
       return;
     }
-    const generated = String(data.generated);
-    setAiGenerated(generated);
-    if (aiAction === "notes") {
-      const { error: saveError } = await supabase.from("learning_resources").insert({
-        topic_id: aiTopic, title: aiTitle.trim() || String(data.topic ?? "AI-assisted lesson notes"),
-        content: generated, resource_type: "notes", author_id: user.id, is_published: true,
-      });
-      if (saveError) setError("Notes generated but could not be published: " + saveError.message);
-      else { setNotice("AI lesson notes generated and published."); await loadData(); }
-    } else if (aiAction === "questions") {
-      try {
-        const parsed = JSON.parse(generated.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, ""));
-        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("The AI did not return a valid question list.");
-        const questionRows = parsed.map((item: Record<string, unknown>) => ({
-          topic_id: aiTopic, author_id: user.id, question_text: String(item.question_text ?? ""),
-          question_type: String(item.question_type ?? "mcq"), options: Array.isArray(item.options) ? item.options : null,
-          correct_answer: String(item.correct_answer ?? ""), explanation: String(item.explanation ?? ""),
-          difficulty: ["Beginner","Easy","Intermediate","Advanced"].includes(String(item.difficulty)) ? String(item.difficulty) : (["Beginner","Easy","Intermediate","Advanced"].includes(aiDifficulty) ? aiDifficulty : "Easy"), is_published: true,
-        }));
-        const { data: insertedQuestions, error: questionError } = await supabase.from("questions").insert(questionRows).select("id");
+    setAiGenerated(String(data.generated));
+    setNotice("Generated content is ready for your review. It has not been saved or published.");
+  };
+
+  const saveAssistantOutput = async (publish: boolean) => {
+    if (!supabase || !aiTopic || !aiGenerated.trim() || busy) return;
+    const selectedGrade = Number(areas.find(a => a.id === aiArea)?.grade ?? classGrade);
+    setBusy(true); setError(""); setNotice("");
+    try {
+      if (aiAction === "notes") {
+        const { error: saveError } = await supabase.from("learning_resources").insert({
+          topic_id: aiTopic,
+          title: aiTitle.trim() || "AI-assisted lesson notes",
+          content: aiGenerated.trim(),
+          resource_type: "notes",
+          author_id: user.id,
+          is_published: publish,
+        });
+        if (saveError) throw saveError;
+        setNotice(publish ? "Reviewed lesson notes published successfully." : "Lesson notes saved as a draft. You can review and publish them from Learning resources.");
+      } else if (aiAction === "questions") {
+        const cleaned = aiGenerated.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
+        const parsed: unknown = JSON.parse(cleaned);
+        if (!Array.isArray(parsed) || parsed.length !== Number(aiCount)) {
+          throw new Error(`The output must contain exactly ${aiCount} questions. Review or regenerate it before saving.`);
+        }
+        const allowedTypes = ["mcq", "true_false", "fill_blank", "short_answer"];
+        const allowedDifficulties = ["Beginner", "Easy", "Intermediate", "Advanced"];
+        const normalized = parsed.map((raw: unknown, index: number) => {
+          if (!raw || typeof raw !== "object") throw new Error(`Question ${index + 1} is not a valid object.`);
+          const item = raw as Record<string, unknown>;
+          const questionText = typeof item.question_text === "string" ? item.question_text.trim() : "";
+          const type = typeof item.question_type === "string" ? item.question_type : "";
+          const answer = typeof item.correct_answer === "string" ? item.correct_answer.trim() : "";
+          const options = Array.isArray(item.options) ? item.options.map(option => String(option).trim()) : null;
+          if (!questionText || !answer || !allowedTypes.includes(type)) throw new Error(`Question ${index + 1} is missing required content or has an unsupported type.`);
+          if (type === "mcq" && (!options || options.length !== 4 || options.some(option => !option) || !options.includes(answer))) {
+            throw new Error(`Question ${index + 1} must have four options and a correct answer that exactly matches one option.`);
+          }
+          if (type === "true_false" && (!options || options.length !== 2 || !["True", "False"].every(value => options.includes(value)) || !options.includes(answer))) {
+            throw new Error(`Question ${index + 1} must use True/False options and a matching correct answer.`);
+          }
+          if ((type === "fill_blank" || type === "short_answer") && options?.length) {
+            throw new Error(`Question ${index + 1} should not contain multiple-choice options.`);
+          }
+          return {
+            topic_id: aiTopic,
+            author_id: user.id,
+            question_text: questionText,
+            question_type: type,
+            options: type === "mcq" || type === "true_false" ? options : null,
+            correct_answer: answer,
+            explanation: typeof item.explanation === "string" ? item.explanation.trim() : "",
+            difficulty: allowedDifficulties.includes(String(item.difficulty))
+              ? String(item.difficulty)
+              : (allowedDifficulties.includes(aiDifficulty) ? aiDifficulty : "Easy"),
+            is_published: publish,
+          };
+        });
+        const { data: insertedQuestions, error: questionError } = await supabase
+          .from("questions").insert(normalized).select("id");
         if (questionError || !insertedQuestions?.length) throw questionError ?? new Error("Questions could not be saved.");
         const { data: assessment, error: assessmentError } = await supabase.from("assessments").insert({
-          learning_area_id: aiArea, creator_id: user.id, title: aiTitle.trim() || String(data.topic ?? "AI-generated assessment"),
-          description: "AI-assisted CBC assessment. Review the questions before assigning.", is_published: true,
+          learning_area_id: aiArea,
+          creator_id: user.id,
+          title: aiTitle.trim() || "AI-assisted CBC assessment",
+          description: "AI-assisted CBC assessment. Review all questions before assigning to learners.",
+          is_published: publish,
           time_limit_minutes: Number(aiTimeLimit) || null,
         }).select("id").single();
         if (assessmentError || !assessment) throw assessmentError ?? new Error("Assessment could not be created.");
@@ -243,17 +288,24 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
         }));
         const { error: linkError } = await supabase.from("assessment_questions").insert(links);
         if (linkError) throw linkError;
-        if (aiClass) {
+        if (publish && aiClass) {
           const { error: assignError } = await supabase.from("class_assignments").insert({
             group_id: aiClass, assessment_id: assessment.id, assigned_by: user.id,
           });
-          if (assignError) setError("Assessment created, but assignment failed: " + assignError.message);
-          else setNotice("Assessment generated, published and assigned to your selected class.");
-        } else setNotice("Assessment and questions generated and published. Assign it to a class when ready.");
-        await loadData();
-      } catch (e) { setError("Questions were generated but could not be saved completely: " + messageOf(e)); }
+          if (assignError) throw new Error("Assessment was published, but class assignment failed: " + assignError.message);
+        }
+        setNotice(publish
+          ? (aiClass ? "Reviewed assessment published and assigned to your selected class." : "Reviewed assessment and questions published. You can assign it to a class from Assignments.")
+          : "Assessment and questions saved as unpublished drafts. Review them before publishing or assigning.");
+      } else {
+        setNotice("Your improved draft is ready. Copy it into your lesson resources when you are satisfied.");
+      }
+      if (aiAction !== "improve") await loadData();
+    } catch (saveError) {
+      setError("The reviewed content could not be saved: " + messageOf(saveError));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   };
 
   const copyText = async (value: string) => {
@@ -350,9 +402,9 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
               {aiAction!=="improve"&&<label>Title or context<input value={aiTitle} onChange={e=>setAiTitle(e.target.value)} maxLength={180} placeholder="Optional title"/></label>}
               {aiAction==="questions"&&<><label>Number of questions<select value={aiCount} onChange={e=>setAiCount(e.target.value)}>{[5,10,15,20].map(n=><option key={n}>{n}</option>)}</select></label><label>Difficulty<select value={aiDifficulty} onChange={e=>setAiDifficulty(e.target.value)}><option>Mixed</option><option>Beginner</option><option>Easy</option><option>Intermediate</option><option>Advanced</option></select></label><label>Time limit (minutes)<input type="number" min="1" max="180" value={aiTimeLimit} onChange={e=>setAiTimeLimit(e.target.value)}/></label><label>Assign to class (optional)<select value={aiClass} onChange={e=>setAiClass(e.target.value)}><option value="">Do not assign yet</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></>}
               {aiAction==="improve"&&<label>Draft to improve<textarea required minLength={20} rows={8} value={aiDraft} onChange={e=>setAiDraft(e.target.value)} placeholder="Paste your lesson notes or assessment instructions"/></label>}
-              <button className="primary-button" disabled={busy||!aiTopic}>{busy?"Working…":aiAction==="notes"?"Generate and publish notes":aiAction==="questions"?"Generate assessment":"Improve draft"} <Sparkles size={16}/></button>
-            </form><p className="teacher-muted">AI-generated material is saved under your teacher account. Review it for accuracy and suitability before using it with learners.</p></section>
-            <section className="teacher-panel"><span className="eyebrow">GENERATED OUTPUT</span><h3>AI result</h3>{aiGenerated?<div className="teacher-ai-output"><pre>{aiGenerated}</pre><button className="text-button" onClick={()=>void copyText(aiGenerated)}>Copy output</button></div>:<p className="teacher-muted">Your generated lesson notes, questions or improved draft will appear here.</p>}</section>
+              <button className="primary-button" disabled={busy||!aiTopic}>{busy?"Working…":aiAction==="notes"?"Generate lesson notes":aiAction==="questions"?"Generate questions":"Improve draft"} <Sparkles size={16}/></button>
+            </form><p className="teacher-muted">Generated content is a draft for your professional review. Check curriculum alignment, factual accuracy, question answers and learner suitability before saving or publishing.</p></section>
+            <section className="teacher-panel"><span className="eyebrow">REVIEW BEFORE USE</span><h3>AI result</h3>{aiGenerated?<div className="teacher-ai-output"><textarea aria-label="Review and edit AI-generated content" rows={18} value={aiGenerated} onChange={e=>setAiGenerated(e.target.value)} disabled={busy}/><button className="text-button" onClick={()=>void copyText(aiGenerated)}>Copy output</button>{aiAction!=="improve"&&<div className="teacher-actions"><button className="secondary-button" disabled={busy} onClick={()=>void saveAssistantOutput(false)}>{busy?"Saving…":"Save as draft"}</button><button className="primary-button" disabled={busy} onClick={()=>void saveAssistantOutput(true)}>{busy?"Saving…":aiAction==="notes"?"Publish reviewed notes":aiClass?"Publish & assign assessment":"Publish reviewed assessment"}</button></div>}<p className="teacher-muted">{aiAction==="improve"?"Edit the improved text, then copy it into your teaching materials. Nothing is saved automatically.":"Nothing is saved or published until you choose an action above. Selecting a class only assigns the assessment when you explicitly publish it."}</p></div>:<p className="teacher-muted">Your generated lesson notes, assessment questions or improved draft will appear here for review before use.</p>}</section>
           </div>}
         </>}
       </div>
