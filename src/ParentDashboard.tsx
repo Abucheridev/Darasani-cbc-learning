@@ -17,6 +17,7 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const loadData = useCallback(async () => {
     if (!supabase) { setError("Database is not configured."); setLoading(false); return; }
@@ -38,6 +39,7 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
       if (attemptError) setError(attemptError.message);
       else setAttempts((data ?? []) as unknown as Attempt[]);
     } else setAttempts([]);
+    setLastUpdated(new Date());
     setLoading(false);
   }, []);
 
@@ -68,7 +70,7 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
   return <div className="parent-dashboard">
     <header className="parent-header">
       <div><span className="eyebrow">DARASANI CBC · FAMILY ACCESS</span><h1>Parent portal</h1><p>Welcome, {fullName}. Follow your children's learning progress.</p></div>
-      <div className="parent-header-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}><button className="top-action-button" onClick={onSignOut} aria-label="Back to account selection"><ArrowLeft size={16}/> Back</button><button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
+      <div className="parent-header-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}><button className="top-action-button" onClick={() => void loadData()} disabled={loading} aria-label="Refresh parent portal data"><RefreshCw size={16} className={loading ? "refresh-spinning" : ""}/><span>{loading ? "Refreshing…" : "Refresh"}</span></button><button className="top-action-button" onClick={onSignOut} aria-label="Back to account selection"><ArrowLeft size={16}/> <span>Back</span></button><button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> <span>Sign out</span></button></div>
     </header>
 
     <section className="parent-link-card">
@@ -83,7 +85,7 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
     </section>
 
     <section className="parent-section">
-      <div className="section-heading"><div><span className="eyebrow">FAMILY OVERVIEW</span><h2>Connected students</h2></div><button className="text-button" onClick={() => void loadData()}><RefreshCw size={15}/> Refresh</button></div>
+      <div className="section-heading"><div><span className="eyebrow">FAMILY OVERVIEW</span><h2>Connected students</h2></div>{lastUpdated && <span className="parent-refresh-time">Updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}</div>
       {loading ? <p>Loading parent portal…</p> : students.length === 0 ? <div className="parent-empty"><Users size={28}/><strong>No students linked yet</strong><span>Enter a student's unique ID above. Their reports will appear here after approval.</span></div> : <>
         <div className="parent-student-picker">
           <button className={selectedStudent === "all" ? "active" : ""} onClick={() => setSelectedStudent("all")}>All students</button>
