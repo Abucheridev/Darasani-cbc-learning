@@ -425,7 +425,9 @@ export default function App() {
         await client.auth.signOut();
         setAuthError(authAccountType === "teacher"
           ? "This account is not approved as a teacher account yet. Please wait for Darasani CBC administrator approval."
-          : authAccountType === "parent"\n            ? "This sign-in is not a parent account. Please use your parent email address."\n            : authAccountType === "parent" ? "This sign-in is not a parent account. Please use your parent email address." : "This sign-in is not a student account. Please use a student username.");
+          : authAccountType === "parent"
+            ? "This sign-in is not a parent account. Please use your parent email address."
+            : "This sign-in is not a student account. Please use a student username.");
         return;
       }
       if (authMode === "signup" && authAccountType === "teacher") {
@@ -441,7 +443,9 @@ export default function App() {
     } else {
       setAuthMessage(authAccountType === "teacher"
         ? "Your teacher registration has been submitted. Check your email for confirmation if requested. An administrator must approve your account before you can sign in."
-        : authAccountType === "parent"\n          ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child."\n          : authAccountType === "parent" ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child." : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
+        : authAccountType === "parent"
+          ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child."
+          : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
     }
   };
 
