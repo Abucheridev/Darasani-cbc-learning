@@ -65,8 +65,7 @@ create or replace function public.protect_parent_link_identity_fields()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
-begin
+as $body$1begin
   if current_setting('request.jwt.claim.role', true) = 'authenticated' then
     new.parent_id := old.parent_id;
     new.student_id := old.student_id;
@@ -74,7 +73,7 @@ begin
   end if;
   return new;
 end;
-$;
+$body$;
 
 drop trigger if exists protect_parent_link_identity_before_update on public.parent_student_links;
 create trigger protect_parent_link_identity_before_update
@@ -240,8 +239,7 @@ returns table (student_name text, grade integer, status text, requested_at times
 language plpgsql
 security definer
 set search_path = ''
-as $
-declare caller_id uuid := auth.uid();
+as $body$1declare caller_id uuid := auth.uid();
 begin
   if caller_id is null or not exists (
     select 1 from public.profiles p where p.id = caller_id and p.role = 'parent'
@@ -256,7 +254,7 @@ begin
    where l.parent_id = caller_id
    order by l.requested_at desc;
 end;
-$;
+$body$;
 
 create or replace function public.get_student_parent_requests()
 returns table (id uuid, parent_name text, requested_at timestamptz)
