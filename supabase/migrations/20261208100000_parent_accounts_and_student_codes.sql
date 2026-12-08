@@ -61,6 +61,26 @@ create policy "Users can view their parent student links"
 on public.parent_student_links for select to authenticated
 using (parent_id = (select auth.uid()) or student_id = (select auth.uid()));
 
+create or replace function public.protect_parent_link_identity_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if current_setting('request.jwt.claim.role', true) = 'authenticated' then
+    new.parent_id := old.parent_id;
+    new.student_id := old.student_id;
+    new.requested_at := old.requested_at;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists protect_parent_link_identity_before_update on public.parent_student_links;
+create trigger protect_parent_link_identity_before_update
+before update on public.parent_student_links
+for each row execute function public.protect_parent_link_identity_fields();
+
 drop policy if exists "Students can review parent link requests" on public.parent_student_links;
 create policy "Students can review parent link requests"
 on public.parent_student_links for update to authenticated
