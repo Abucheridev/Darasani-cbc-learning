@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.Settings;
@@ -125,6 +124,7 @@ public class ApkUpdaterPlugin extends Plugin {
                     result.put("downloadId", downloadId);
                     call.resolve(result);
                 } catch (Exception error) {
+                    call.reject("Could not open Android installer. Please try again.", error);
                     Toast.makeText(receiverContext, "Could not open Android's installer. Please try again.", Toast.LENGTH_LONG).show();
                 }
             }
