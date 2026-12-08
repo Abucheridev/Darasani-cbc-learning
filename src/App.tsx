@@ -400,7 +400,7 @@ export default function App() {
       setAuthError("Use 3–30 letters, numbers, dots, underscores or hyphens for your username.");
       return;
     }
-    if (authAccountType === "teacher" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
+    if (authAccountType !== "student" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
       setAuthError("Enter the email address registered to your teacher account.");
       return;
     }
@@ -425,7 +425,7 @@ export default function App() {
         await client.auth.signOut();
         setAuthError(authAccountType === "teacher"
           ? "This account is not approved as a teacher account yet. Please wait for Darasani CBC administrator approval."
-          : authAccountType === "parent"\n            ? "This sign-in is not a parent account. Please use your parent email address."\n            : "This sign-in is not a student account. Please use a student username.");
+          : authAccountType === "parent"\n            ? "This sign-in is not a parent account. Please use your parent email address."\n            : authAccountType === "parent" ? "This sign-in is not a parent account. Please use your parent email address." : "This sign-in is not a student account. Please use a student username.");
         return;
       }
       if (authMode === "signup" && authAccountType === "teacher") {
@@ -441,7 +441,7 @@ export default function App() {
     } else {
       setAuthMessage(authAccountType === "teacher"
         ? "Your teacher registration has been submitted. Check your email for confirmation if requested. An administrator must approve your account before you can sign in."
-        : authAccountType === "parent"\n          ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child."\n          : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
+        : authAccountType === "parent"\n          ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child."\n          : authAccountType === "parent" ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child." : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
     }
   };
 
@@ -719,7 +719,10 @@ export default function App() {
   if (user && profileLoading) {
     return <div className="app"><div className="teacher-loading">Loading your Darasani CBC account…</div></div>;
   }
-  if (user && profile?.role === "parent") {\n    return <ParentDashboard user={user} fullName={profile.full_name || user.email || "Parent"} onSignOut={() => { void supabase?.auth.signOut(); }} />;\n  }\n  if (user && profile?.role === "teacher") {
+  if (user && profile?.role === "parent") {
+    return <ParentDashboard user={user} fullName={profile.full_name || user.email || "Parent"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
+  }
+  if (user && profile?.role === "teacher") {
     return <TeacherDashboard user={user} fullName={profile.full_name || user.email || "Teacher"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
   }
 
@@ -736,15 +739,16 @@ export default function App() {
         <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
         <div className="auth-gate-switch" role="group" aria-label="Account type">
           <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
-          <button type="button" className={authAccountType === "parent" ? "active" : ""} onClick={() => { setAuthAccountType("parent"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Parent</button>\n          <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
+          <button type="button" className={authAccountType === "parent" ? "active" : ""} onClick={() => { setAuthAccountType("parent"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Parent</button>
+          <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
         </div>
         <form onSubmit={handleAuthSubmit}>
           {authMode === "signup" && <>
             <label>Full name<input value={authFullName} onChange={e => setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name" /></label>
           </>}\n          {authMode === "signup" && authAccountType === "student" && <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
-          <label>{authAccountType === "teacher" ? "Teacher email" : "Student username"}
-            <input type={authAccountType === "teacher" ? "email" : "text"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "teacher" ? "email" : "username"} placeholder={authAccountType === "teacher" ? "Enter your teacher email" : "Enter your username"} minLength={authAccountType === "teacher" ? undefined : 3} maxLength={authAccountType === "teacher" ? undefined : 30} />
+          <label>{authAccountType === "student" ? "Student username" : authAccountType === "parent" ? "Parent email" : "Teacher email"}
+            <input type={authAccountType === "student" ? "text" : "email"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "student" ? "username" : "email"} placeholder={authAccountType === "student" ? "Enter your username" : "Enter your email address"} minLength={authAccountType === "student" ? 3 : undefined} maxLength={authAccountType === "student" ? 30 : undefined} />
           </label>
           <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /></label>
           {authError && <p className="auth-error" role="alert">{authError}</p>}
@@ -770,7 +774,9 @@ export default function App() {
         <div className="top-actions"><button className="top-action-button share-action-button" onClick={()=>void handleShareApp()} title="Share Darasani CBC with others" aria-label="Share Darasani CBC"><Share2 size={17}/><span>Share</span></button>{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani CBC Android app"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => void handleAppUpdate()} title={`Darasani CBC ${latestAppVersion} is available`} aria-label={`Update Darasani CBC to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
+        {profile?.role === "student" && <StudentParentRequests />}
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
+          {profile?.role === "student" && profile.student_code && <div className="student-code-banner"><div><span className="eyebrow">YOUR UNIQUE DARASANI STUDENT ID</span><strong>{profile.student_code}</strong><p>Share this code with your parent or guardian so they can request access to your learning reports.</p></div><button className="top-action-button" onClick={() => { void navigator.clipboard?.writeText(profile.student_code ?? ""); }}>Copy ID</button></div>}
           <section className={`welcome-banner banner-${welcomeBanners[activeBanner].tone}`} aria-label="Darasani CBC highlights">
             <div className="banner-copy"><span>{welcomeBanners[activeBanner].eyebrow}</span><h3>{welcomeBanners[activeBanner].title}</h3><p>{welcomeBanners[activeBanner].body}</p><button onClick={()=>setPage(welcomeBanners[activeBanner].page)}>{welcomeBanners[activeBanner].action} <ChevronRight size={16}/></button></div>
             <div className="banner-mark"><img src="/darasani-mark.svg" alt="Darasani CBC logo"/></div>
@@ -960,7 +966,7 @@ export default function App() {
         <form onSubmit={handleAuthSubmit}>
           {authMode==="signup" && authAccountType==="student" && <>
             <label>Full name<input value={authFullName} onChange={e=>setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name"/></label>
-            <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
+            {authAccountType === "student" && <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
           <label>{authAccountType==="teacher"?"Teacher email":"Username"}<input type={authAccountType==="teacher"?"email":"text"} value={authUsername} onChange={e=>setAuthUsername(e.target.value)} required autoComplete={authAccountType==="teacher"?"email":"username"} placeholder={authAccountType==="teacher"?"Enter your teacher email":"Enter your username"} minLength={authAccountType==="teacher"?undefined:3} maxLength={authAccountType==="teacher"?undefined:30}/></label>
           <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required autoComplete={authMode==="signin"?"current-password":"new-password"} minLength={6} placeholder="At least 6 characters"/></label>
