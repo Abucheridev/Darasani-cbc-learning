@@ -970,7 +970,7 @@ export default function App() {
         <form onSubmit={handleAuthSubmit}>
           {authMode==="signup" && authAccountType==="student" && <>
             <label>Full name<input value={authFullName} onChange={e=>setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name"/></label>
-            {authAccountType === "student" && <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
+            <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
           <label>{authAccountType==="teacher"?"Teacher email":"Username"}<input type={authAccountType==="teacher"?"email":"text"} value={authUsername} onChange={e=>setAuthUsername(e.target.value)} required autoComplete={authAccountType==="teacher"?"email":"username"} placeholder={authAccountType==="teacher"?"Enter your teacher email":"Enter your username"} minLength={authAccountType==="teacher"?undefined:3} maxLength={authAccountType==="teacher"?undefined:30}/></label>
           <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required autoComplete={authMode==="signin"?"current-password":"new-password"} minLength={6} placeholder="At least 6 characters"/></label>
