@@ -258,7 +258,7 @@ export default function App() {
 
   const handleShareApp = async () => {
     const shareData = {
-      title: "Darasani – Your Learning Companion",
+      title: "Darasani CBC – Your Learning Companion",
       text: "Learn, practise and grow with Darasani CBC Learning for Grades 6–9.",
       url: "https://darasani-cbc-learning.vercel.app"
     };
@@ -267,13 +267,13 @@ export default function App() {
         await navigator.share(shareData);
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareData.url);
-        window.alert("Darasani link copied. You can now share it with others.");
+        window.alert("Darasani CBC link copied. You can now share it with others.");
       } else {
-        window.prompt("Copy this Darasani link to share:", shareData.url);
+        window.prompt("Copy this Darasani CBC link to share:", shareData.url);
       }
     } catch (error) {
       if (error instanceof Error && error.name !== "AbortError") {
-        window.prompt("Copy this Darasani link to share:", shareData.url);
+        window.prompt("Copy this Darasani CBC link to share:", shareData.url);
       }
     }
   };
@@ -706,11 +706,11 @@ export default function App() {
     return <div className="auth-gate">
       <header className="auth-gate-brand">
         <img src="/darasani-mark.svg" alt="" />
-        <div><strong>Darasani</strong><span>Your Learning Companion</span></div>
+        <div><strong>Darasani CBC</strong><span>Your Learning Companion</span></div>
       </header>
       <main className="auth-gate-card">
         <span className="eyebrow">ACCOUNT REQUIRED</span>
-        <h1>{authAccountType === "teacher" ? (authMode === "signup" ? "Teacher registration" : "Teacher sign in") : authMode === "signin" ? "Welcome back" : "Join Darasani"}</h1>
+        <h1>{authAccountType === "teacher" ? (authMode === "signup" ? "Teacher registration" : "Teacher sign in") : authMode === "signin" ? "Welcome back" : "Join Darasani CBC"}</h1>
         <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
         <div className="auth-gate-switch" role="group" aria-label="Account type">
           <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
@@ -729,29 +729,29 @@ export default function App() {
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
         </form>
-        <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : "New to Darasani?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? (authAccountType === "teacher" ? "Register as a teacher" : "Create an account") : "Sign in"}</button></p>
-        <p className="auth-gate-note">Darasani keeps learner accounts and progress private.</p>
+        <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? (authAccountType === "teacher" ? "Register as a teacher" : "Create an account") : "Sign in"}</button></p>
+        <p className="auth-gate-note">Darasani CBC keeps learner accounts and progress private.</p>
       </main>
-      <footer className="auth-gate-footer">© {new Date().getFullYear()} Darasani · Created by Lyryk Technologies</footer>
+      <footer className="auth-gate-footer">© {new Date().getFullYear()} Darasani CBC · Created by Lyryk Technologies</footer>
     </div>;
   }
 
   return <div className={dark ? "app dark" : "app"}>
     <aside className={menu ? "sidebar open" : "sidebar"}>
-      <div className="brand"><div className="brand-mark"><img src="/darasani-mark.svg" alt=""/></div><div><strong>Darasani</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
+      <div className="brand"><div className="brand-mark"><img src="/darasani-mark.svg" alt=""/></div><div><strong>Darasani CBC</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
       <div className="nav-label">LEARNING SPACE</div>
       <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions"><button className="top-action-button share-action-button" onClick={()=>void handleShareApp()} title="Share Darasani with others" aria-label="Share Darasani"><Share2 size={17}/><span>Share</span></button>{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani Android APK"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => window.open(APK_DOWNLOAD_URL, "_blank", "noopener,noreferrer")} title={`Darasani ${latestAppVersion} is available`} aria-label={`Update Darasani to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
+      <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI CBC LEARNING SPACE</span><h1>{title}</h1></div></div>
+        <div className="top-actions"><button className="top-action-button share-action-button" onClick={()=>void handleShareApp()} title="Share Darasani CBC with others" aria-label="Share Darasani CBC"><Share2 size={17}/><span>Share</span></button>{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani CBC Android app"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => window.open(APK_DOWNLOAD_URL, "_blank", "noopener,noreferrer")} title={`Darasani CBC ${latestAppVersion} is available`} aria-label={`Update Darasani CBC to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
       </header>
       <div className="content">
         {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
-          <section className={`welcome-banner banner-${welcomeBanners[activeBanner].tone}`} aria-label="Darasani highlights">
+          <section className={`welcome-banner banner-${welcomeBanners[activeBanner].tone}`} aria-label="Darasani CBC highlights">
             <div className="banner-copy"><span>{welcomeBanners[activeBanner].eyebrow}</span><h3>{welcomeBanners[activeBanner].title}</h3><p>{welcomeBanners[activeBanner].body}</p><button onClick={()=>setPage(welcomeBanners[activeBanner].page)}>{welcomeBanners[activeBanner].action} <ChevronRight size={16}/></button></div>
-            <div className="banner-mark"><img src="/darasani-mark.svg" alt="Darasani logo"/></div>
+            <div className="banner-mark"><img src="/darasani-mark.svg" alt="Darasani CBC logo"/></div>
             <div className="banner-dots" role="group" aria-label="Choose a banner">{welcomeBanners.map((item,index)=><button key={item.tone} className={activeBanner===index?"active":""} onClick={()=>setActiveBanner(index)} aria-label={`Show banner ${index+1}`} aria-pressed={activeBanner===index}/>)}</div>
           </section>
           <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
@@ -805,7 +805,7 @@ export default function App() {
           {!topicsLoading && !topicsError && topics.length === 0 && <div className="empty-state">
             <div className="empty-icon"><BookOpen size={32}/></div>
             <h2>No topics added yet</h2>
-            <p>This learning area is connected to Darasani, but its topics have not been added to the database yet.</p>
+            <p>This learning area is connected to Darasani CBC, but its topics have not been added to the database yet.</p>
           </div>}
           <div className="area-grid">
             {topics.map((topic, index) => {
@@ -865,7 +865,7 @@ export default function App() {
           {practiceLoading&&<p className="practice-status">Loading published questions…</p>}
           {practiceError&&<p className="practice-error" role="alert">Could not load questions: {practiceError}</p>}
           {!practiceLoading&&!practiceError&&<div className="practice-summary"><strong>{practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId)).length} questions available</strong><span>{practiceMode==="quiz"?"A quiz selects up to 10 questions at random.":"Practice lets you work through the available questions."}</span></div>}
-          {!practiceLoading&&!practiceError&&<aside className="study-guidance"><strong>Learn beyond the app</strong><p>Use these questions to practise and check your understanding. If a topic is difficult, revisit your textbook and class notes, research it using reliable sources, and ask your teacher for clarification. Darasani supports your learning; it does not replace books, independent research or classroom teaching.</p></aside>}
+          {!practiceLoading&&!practiceError&&<aside className="study-guidance"><strong>Learn beyond the app</strong><p>Use these questions to practise and check your understanding. If a topic is difficult, revisit your textbook and class notes, research it using reliable sources, and ask your teacher for clarification. Darasani CBC supports your learning; it does not replace books, independent research or classroom teaching.</p></aside>}
           {!practiceLoading&&!practiceError&&!sessionQuestions.length&&<div className="practice-start"><div className="empty-icon"><ClipboardCheck size={30}/></div><h3>{practiceSubjectId?"Ready to begin?":"Choose a subject"}</h3><p>{practiceSubjectId?"Questions are selected from the published topic question bank.":"There are no published questions for this grade yet."}</p><button className="primary-button" disabled={!practiceSubjectId||!practiceQuestions.some(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId))} onClick={()=>{const pool=practiceQuestions.filter(q=>q.subject_id===practiceSubjectId&&(!practiceTopicId||q.topic_id===practiceTopicId));const shuffled=[...pool].sort(()=>Math.random()-.5);setSessionQuestions(practiceMode==="quiz"?shuffled.slice(0,10):shuffled);setQuestionIndex(0);setAnswerValue("");setAnswerChecked(false);setScore(0);setSessionStartedAt(new Date().toISOString());setPracticeSaveError(null);setPracticeSaving(false);setSessionSaved(false);setSessionFinished(false);}}>Start {practiceMode==="quiz"?"quiz":"practice"} <ChevronRight size={16}/></button></div>}
           {!!sessionQuestions.length&&!sessionFinished&&(()=>{const question=sessionQuestions[questionIndex];const isShort=question.question_type==="short_answer"||question.question_type==="fill_blank";const isCorrect=answerValue.trim().toLowerCase()===question.correct_answer.trim().toLowerCase();return <article className="question-card">
             <div className="question-meta"><span>{question.subject_name} · {question.topic_title}</span><span>{question.difficulty}</span><span>Question {questionIndex+1} of {sessionQuestions.length}</span></div>
@@ -889,7 +889,7 @@ export default function App() {
           {progressRows.length>0&&<><div className="section-heading"><div><span className="eyebrow">RECENT ACTIVITY</span><h2>Your practice history</h2></div><button className="text-button" onClick={()=>setProgressVersion(v=>v+1)}><RefreshCw size={15}/> Refresh</button></div><div className="progress-history">{progressRows.map(row=><article key={row.id}><div><strong>{row.learning_areas?.name || "Learning area"}</strong><span>{row.mode==="quiz"?"Quiz":"Practice"} · Grade {row.grade} · {new Date(row.completed_at).toLocaleDateString()}</span></div><b>{row.score}/{row.total_questions} ({Math.round((row.score/Math.max(row.total_questions,1))*100)}%)</b></article>)}</div></>}
           <div className="progress-account"><span>Signed in as <strong>{profile?.full_name || user.user_metadata?.full_name || user.email}</strong></span><button className="text-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={15}/> Sign out</button></div></>}
         </section> : page==="tutor" ? <section className="tutor-workspace">
-          <div className="page-intro"><span className="eyebrow">YOUR AI LEARNING COMPANION</span><h2>Ask, understand and practise</h2><p>Get clear, step-by-step explanations grounded in Darasani's published lesson resources.</p></div>
+          <div className="page-intro"><span className="eyebrow">YOUR AI LEARNING COMPANION</span><h2>Ask, understand and practise</h2><p>Get clear, step-by-step explanations grounded in Darasani CBC's published lesson resources.</p></div>
           {!user ? <div className="empty-state"><div className="empty-icon"><Brain size={32}/></div><h2>Sign in to use your AI tutor</h2><p>Your tutor is available to signed-in learners. It supports your learning alongside textbooks, independent research and your teachers.</p><button className="primary-button" onClick={()=>{setAuthMode("signin");setShowAuth(true);}}>Sign in <ChevronRight size={17}/></button></div> : <>
             <div className="tutor-toolbar">
               <label>Learning area<select value={selectedAreaId ?? ""} onChange={e=>{const id=e.target.value;const area=filtered.find(item=>String(item.id)===id);setSelectedAreaId(id||null);setSelectedAreaName(String(area?.name??area?.title??""));setSelectedTopicId(null);setSelectedTopicName("");setTutorMessages([]);setTutorError(null);}}><option value="">Choose a learning area</option>{filtered.map(area=><option key={String(area.id)} value={String(area.id)}>{String(area.name??area.title??"Learning area")}</option>)}</select></label>
@@ -906,8 +906,8 @@ export default function App() {
               </div>
               <div className="tutor-chat" aria-live="polite">
                 {tutorMessages.length===0&&<div className="tutor-welcome"><div className="empty-icon"><Sparkles size={26}/></div><strong>Choose how you want to learn</strong><p>Select practice questions, a topic summary, more detailed notes, or ask the tutor a question. Everything will be based on your selected topic.</p></div>}
-                {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message assistant"}><span>{item.role==="user"?"You":"Darasani AI tutor"}</span><p>{item.content}</p></article>)}
-                {tutorBusy&&<div className="tutor-thinking"><span className="tutor-spinner"/> Darasani is preparing an explanation…</div>}
+                {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message assistant"}><span>{item.role==="user"?"You":"Darasani CBC AI tutor"}</span><p>{item.content}</p></article>)}
+                {tutorBusy&&<div className="tutor-thinking"><span className="tutor-spinner"/> Darasani CBC is preparing an explanation…</div>}
                 {tutorError&&<p className="tutor-error" role="alert">{tutorError}</p>}
               </div>
               <form className="tutor-composer" onSubmit={sendTutorMessage}>
@@ -917,22 +917,22 @@ export default function App() {
             </>}
           </>}
         </section> : page==="updates" ? <section className="updates-page">
-          <div className="updates-heading"><div className="updates-icon"><Smartphone size={25}/></div><div><span className="eyebrow">DARASANI APP</span><h2>Updates & app version</h2><p>Check whether a newer Darasani app version is available.</p></div></div>
+          <div className="updates-heading"><div className="updates-icon"><Smartphone size={25}/></div><div><span className="eyebrow">DARASANI CBC APP</span><h2>Updates & app version</h2><p>Check whether a newer Darasani CBC app version is available.</p></div></div>
           <article className="updates-card">
             <div className="updates-version-row"><div><span className="updates-label">Installed app version</span><strong>v{APP_VERSION}</strong></div><div><span className="updates-label">Latest version</span><strong>{updateCheckState==="checking"?"Checking…":updateCheckState==="error"?"Unavailable":`v${latestAppVersion}`}</strong></div></div>
-            <div className={`updates-status ${updateCheckState}`} role="status">{updateCheckState==="checking"?"Checking GitHub for the latest release…":updateCheckState==="available"?`A newer version (v${latestAppVersion}) is ready.`:updateCheckState==="current"?"You are using the latest version of Darasani.": "Could not check for updates. Check your internet connection and try again."}</div>
+            <div className={`updates-status ${updateCheckState}`} role="status">{updateCheckState==="checking"?"Checking GitHub for the latest release…":updateCheckState==="available"?`A newer version (v${latestAppVersion}) is ready.`:updateCheckState==="current"?"You are using the latest version of Darasani CBC.": "Could not check for updates. Check your internet connection and try again."}</div>
             <div className="updates-actions"><button className="primary-button" onClick={()=>void checkForUpdates()} disabled={updateCheckState==="checking"}><RefreshCw size={16} className={updateCheckState==="checking"?"refresh-spinning":""}/> Check for updates</button>{updateCheckState==="available"&&<a className="download-button" href={APK_DOWNLOAD_URL}><Download size={16}/> Download update</a>}</div>
             <p className="updates-note">App updates add new features and improvements. Your learning content can be refreshed separately using the Refresh button at the top of the screen. Installing an update requires your confirmation.</p>
           </article>
-          <article className="updates-card updates-share-card"><div><h3>Tell others about Darasani</h3><p>Share the app with classmates, teachers, parents and friends.</p></div><button className="top-action-button" onClick={()=>void handleShareApp()}><Share2 size={17}/> Share Darasani</button></article>
+          <article className="updates-card updates-share-card"><div><h3>Tell others about Darasani CBC</h3><p>Share Darasani CBC with classmates, teachers, parents and friends.</p></div><button className="top-action-button" onClick={()=>void handleShareApp()}><Share2 size={17}/> Share Darasani CBC</button></article>
         </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
-      <footer><span>© {new Date().getFullYear()} Darasani</span><span>Created by Lyryk Technologies</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
+      <footer><span>© {new Date().getFullYear()} Darasani CBC</span><span>Created by Lyryk Technologies</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
     {showAuth && <div className="auth-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowAuth(false);}}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="auth-close icon-button" onClick={()=>setShowAuth(false)} aria-label="Close"><X/></button>
-        <span className="eyebrow">DARASANI {authAccountType==="teacher"?"TEACHER":"STUDENT"} ACCOUNT</span>
+        <span className="eyebrow">DARASANI CBC {authAccountType==="teacher"?"TEACHER":"STUDENT"} ACCOUNT</span>
         <h2 id="auth-title">{authAccountType==="teacher"?"Teacher sign in":authMode==="signin"?"Welcome back":"Create your learner account"}</h2>
         <p>{authAccountType==="teacher"?"Sign in using the email address and password registered to your teacher account.":"Sign in with your student username and password to view your saved progress."}</p>
         <form onSubmit={handleAuthSubmit}>
@@ -946,7 +946,7 @@ export default function App() {
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signin"?"Sign in":"Create account"} <ChevronRight size={16}/></button>
         </form>
-        {authAccountType==="student" && <p className="auth-switch">{authMode==="signin"?"New to Darasani?":"Already registered?"} <button className="text-button" onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthError(null);setAuthMessage(null);}}>{authMode==="signin"?"Create an account":"Sign in"}</button></p>}
+        {authAccountType==="student" && <p className="auth-switch">{authMode==="signin"?"New to Darasani CBC?":"Already registered?"} <button className="text-button" onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthError(null);setAuthMessage(null);}}>{authMode==="signin"?"Create an account":"Sign in"}</button></p>}
         <p className="auth-switch">{authAccountType==="teacher"?"Are you a student?":"Are you a teacher?"} <button className="text-button" onClick={()=>{setAuthAccountType(authAccountType==="student"?"teacher":"student");setAuthMode("signin");setAuthUsername("");setAuthPassword("");setAuthError(null);setAuthMessage(null);}}>{authAccountType==="student"?"Teacher sign in":"Student sign in"}</button></p>
       </section>
     </div>}
