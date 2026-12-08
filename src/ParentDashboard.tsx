@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Activity, BookOpen, CheckCircle2, GraduationCap, Link2, LogOut, RefreshCw, Search, Users } from "lucide-react";
+import { Activity, ArrowLeft, BookOpen, CheckCircle2, GraduationCap, Link2, LogOut, RefreshCw, Search, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Student = { student_id: string; full_name: string; grade: number | null; student_code: string; linked_at: string | null };
@@ -68,7 +68,7 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
   return <div className="parent-dashboard">
     <header className="parent-header">
       <div><span className="eyebrow">DARASANI CBC · FAMILY ACCESS</span><h1>Parent portal</h1><p>Welcome, {fullName}. Follow your children's learning progress.</p></div>
-      <button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button>
+      <div className="parent-header-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}><button className="top-action-button" onClick={onSignOut} aria-label="Back to account selection"><ArrowLeft size={16}/> Back</button><button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
     </header>
 
     <section className="parent-link-card">
