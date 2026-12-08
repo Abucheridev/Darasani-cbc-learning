@@ -565,7 +565,7 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .parent-link-card form label{display:block;font-size:11px;font-weight:700;margin-bottom:7px}
 .parent-code-input{display:flex;gap:9px}
 .parent-code-input input{min-width:0;flex:1;border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--surface);color:inherit}
-.parent-code-input .primary-button{white-space:nowrap}
+.parent-code-input .primary-button{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 18px;background:#17633c!important;color:#fff!important;border:2px solid #17633c;border-radius:9px;font-size:13px;font-weight:800;line-height:1.2;box-shadow:0 3px 8px rgba(23,99,60,.22);opacity:1;visibility:visible}.parent-code-input .primary-button:hover:not(:disabled){background:#104b2c!important;border-color:#104b2c;box-shadow:0 4px 12px rgba(23,99,60,.3)}.parent-code-input .primary-button:focus-visible{outline:3px solid #e2b93b;outline-offset:3px}.parent-code-input .primary-button:disabled{background:#6b8976!important;border-color:#6b8976;color:#fff!important;opacity:1;cursor:not-allowed;box-shadow:none}
 .parent-error,.parent-notice{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:8px;font-size:12px}
 .parent-error{color:#a33b32;background:#fff0ee}.parent-notice{color:#276a40;background:#edf7ef}
 .parent-section .section-heading{margin:0 0 16px}
