@@ -144,7 +144,9 @@ set search_path = ''
 as $$
 declare
   caller_id uuid := auth.uid();
-  student_row record;
+  student_id uuid;
+  student_name text;
+  student_grade integer;
   link_row public.parent_student_links%rowtype;
 begin
   if caller_id is null then
@@ -157,28 +159,28 @@ begin
   end if;
 
   select p.id, p.full_name, p.grade
-    into student_row
+    into student_id, student_name, student_grade
     from public.profiles p
    where p.student_code = upper(trim(coalesce(p_student_code, '')))
      and p.role = 'student';
 
-  if student_row.id is null then
+  if student_id is null then
     raise exception 'No student was found for that code. Check the code and try again.';
   end if;
 
   insert into public.parent_student_links (parent_id, student_id, status, requested_at, reviewed_at, reviewed_by)
-  values (caller_id, student_row.id, 'pending', now(), null, null)
+  values (caller_id, student_id, 'pending', now(), null, null)
   on conflict (parent_id, student_id) do update
     set status = 'pending', requested_at = now(), reviewed_at = null, reviewed_by = null
     where public.parent_student_links.status = 'rejected';
 
   select * into link_row
     from public.parent_student_links
-   where parent_id = caller_id and student_id = student_row.id;
+   where parent_id = caller_id and student_id = student_id;
 
   return jsonb_build_object(
-    'student_name', student_row.full_name,
-    'grade', student_row.grade,
+    'student_name', student_name,
+    'grade', student_grade,
     'status', link_row.status
   );
 end;
@@ -212,6 +214,29 @@ begin
    order by p.full_name;
 end;
 $$;
+
+create or replace function public.get_parent_link_requests()
+returns table (student_name text, grade integer, status text, requested_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare caller_id uuid := auth.uid();
+begin
+  if caller_id is null or not exists (
+    select 1 from public.profiles p where p.id = caller_id and p.role = 'parent'
+  ) then
+    raise exception 'Parent account required.';
+  end if;
+
+  return query
+  select p.full_name, p.grade, l.status, l.requested_at
+    from public.parent_student_links l
+    join public.profiles p on p.id = l.student_id
+   where l.parent_id = caller_id
+   order by l.requested_at desc;
+end;
+$;
 
 create or replace function public.get_student_parent_requests()
 returns table (id uuid, parent_name text, requested_at timestamptz)
@@ -266,10 +291,12 @@ $$;
 
 revoke all on function public.request_student_link(text) from public, anon;
 revoke all on function public.get_parent_students() from public, anon;
+revoke all on function public.get_parent_link_requests() from public, anon;
 revoke all on function public.get_student_parent_requests() from public, anon;
 revoke all on function public.review_parent_link_request(uuid, boolean) from public, anon;
 grant execute on function public.request_student_link(text) to authenticated;
 grant execute on function public.get_parent_students() to authenticated;
+grant execute on function public.get_parent_link_requests() to authenticated;
 grant execute on function public.get_student_parent_requests() to authenticated;
 grant execute on function public.review_parent_link_request(uuid, boolean) to authenticated;
 
