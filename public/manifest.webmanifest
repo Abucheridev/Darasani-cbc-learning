@@ -1,0 +1,19 @@
+{
+  "name": "Darasani CBC – Your Learning Companion",
+  "short_name": "Darasani CBC",
+  "description": "Kenya's CBC learning platform for students, teachers and parents.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f8f3",
+  "theme_color": "#14532d",
+  "lang": "en-KE",
+  "icons": [
+    {
+      "src": "/darasani-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

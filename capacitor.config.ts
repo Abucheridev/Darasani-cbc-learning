@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.darasani.learning",
-  appName: "Darasani",
+  appName: "Darasani CBC",
   webDir: "dist",
 };
 

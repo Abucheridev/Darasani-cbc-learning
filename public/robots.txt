@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://darasani-cbc-learning.vercel.app/sitemap.xml
