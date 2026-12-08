@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import type { User } from "@supabase/supabase-js";
 import { Activity, BookOpen, CheckCircle2, GraduationCap, Link2, LogOut, RefreshCw, Search, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -8,7 +7,7 @@ type Student = { student_id: string; full_name: string; grade: number | null; st
 type LinkRequest = { student_name: string; grade: number | null; status: string; requested_at: string };
 type Attempt = { id: string; student_id: string; grade: number; mode: string; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
 
-export default function ParentDashboard({ user, fullName, onSignOut }: { user: User; fullName: string; onSignOut: () => void }) {
+export default function ParentDashboard({ fullName, onSignOut }: { fullName: string; onSignOut: () => void }) {
   const [studentCode, setStudentCode] = useState("");
   const [students, setStudents] = useState<Student[]>([]);
   const [requests, setRequests] = useState<LinkRequest[]>([]);
@@ -77,7 +76,7 @@ export default function ParentDashboard({ user, fullName, onSignOut }: { user: U
       <div className="parent-link-copy"><h2>Connect a student</h2><p>Enter the unique Darasani Student ID shared by your child. A connection request must be approved before reports become visible.</p></div>
       <form onSubmit={requestLink}>
         <label htmlFor="parent-student-code">Student ID</label>
-        <div className="parent-code-input"><input id="parent-student-code" value={studentCode} onChange={e => setStudentCode(e.target.value.toUpperCase())} placeholder="e.g. DRS-8M41Q7" maxLength={12} required/><button className="primary-button" type="submit" disabled={busy || !studentCode.trim()}><Search size={16}/>{busy ? "Sending…" : "Find student"}</button></div>
+        <div className="parent-code-input"><input id="parent-student-code" value={studentCode} onChange={e => setStudentCode(e.target.value.toUpperCase())} placeholder="e.g. DRS-12AB34CD" maxLength={12} required/><button className="primary-button" type="submit" disabled={busy || !studentCode.trim()}><Search size={16}/>{busy ? "Sending…" : "Find student"}</button></div>
       </form>
       {error && <p className="parent-error" role="alert">{error}</p>}
       {notice && <p className="parent-notice" role="status">{notice}</p>}
