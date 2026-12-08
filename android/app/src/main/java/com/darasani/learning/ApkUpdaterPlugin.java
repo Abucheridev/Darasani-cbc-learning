@@ -75,6 +75,7 @@ public class ApkUpdaterPlugin extends Plugin {
         request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, APK_FILE_NAME);
 
         final long downloadId;
+        call.setKeepAlive(true);
         try {
             downloadId = manager.enqueue(request);
         } catch (Exception error) {
@@ -99,12 +100,14 @@ public class ApkUpdaterPlugin extends Plugin {
                     if (cursor == null || !cursor.moveToFirst()
                             || cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                             != DownloadManager.STATUS_SUCCESSFUL) {
+                        call.reject("Darasani update download failed. Please try again.");
                         Toast.makeText(receiverContext, "Darasani update download failed. Please try again.", Toast.LENGTH_LONG).show();
                         return;
                     }
 
                     File apk = new File(downloadDirectory, APK_FILE_NAME);
                     if (!apk.isFile() || apk.length() == 0) {
+                        call.reject("The downloaded update file is missing. Please try again.");
                         Toast.makeText(receiverContext, "The downloaded update file is missing.", Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -118,6 +121,9 @@ public class ApkUpdaterPlugin extends Plugin {
                     installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
                     installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                     receiverContext.startActivity(installIntent);
+                    JSObject result = new JSObject();
+                    result.put("downloadId", downloadId);
+                    call.resolve(result);
                 } catch (Exception error) {
                     Toast.makeText(receiverContext, "Could not open Android's installer. Please try again.", Toast.LENGTH_LONG).show();
                 }
@@ -127,8 +133,5 @@ public class ApkUpdaterPlugin extends Plugin {
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        JSObject result = new JSObject();
-        result.put("downloadId", downloadId);
-        call.resolve(result);
     }
 }
