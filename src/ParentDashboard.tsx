@@ -68,7 +68,7 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
   return <div className="parent-dashboard">
     <header className="parent-header">
       <div><span className="eyebrow">DARASANI CBC · FAMILY ACCESS</span><h1>Parent portal</h1><p>Welcome, {fullName}. Follow your children's learning progress.</p></div>
-      <div className="parent-header-actions"><button className="top-action-button" onClick={onSignOut} aria-label="Back to account selection"><ArrowLeft size={16}/> Back</button><button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
+      <div className="parent-header-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}><button className="top-action-button" onClick={onSignOut} aria-label="Back to account selection"><ArrowLeft size={16}/> Back</button><button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
     </header>
 
     <section className="parent-link-card">
