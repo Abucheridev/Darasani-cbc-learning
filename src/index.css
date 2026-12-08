@@ -589,3 +589,12 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .student-parent-requests article{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0;margin-top:9px}.student-parent-requests article>div{flex:1}.student-parent-requests article strong,.student-parent-requests article span{display:block}.student-parent-requests article strong{font-size:12px}.student-parent-requests article span{font-size:10px;color:var(--muted);margin-top:3px}.student-parent-requests article button{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);color:var(--green)}
 @media(max-width:620px){.parent-header{flex-direction:column}.parent-stats{grid-template-columns:1fr}.parent-student-grid{grid-template-columns:1fr}.parent-link-card{padding:15px}.parent-code-input{flex-direction:column}.parent-code-input .primary-button{justify-content:center}}
 .dark .parent-link-card,.dark .parent-section,.dark .parent-student-card,.dark .parent-stats article{background:var(--surface);border-color:var(--line)}
+
+
+/* Parent portal: keep the refresh action prominent on desktop and mobile. */
+.parent-header-actions .top-action-button{min-width:92px;min-height:42px;padding:9px 13px;font-size:12px}
+.parent-header-actions .top-action-button span{display:inline}
+.parent-header-actions .top-action-button:first-child{background:#17633c;border-color:#17633c;color:#fff}
+.parent-header-actions .top-action-button:first-child:hover:not(:disabled){background:#104b2c;border-color:#104b2c}
+.parent-refresh-time{color:var(--muted);font-size:10px;white-space:nowrap}
+@media(max-width:620px){.parent-header-actions{width:100%}.parent-header-actions .top-action-button{width:auto;min-width:0;min-height:40px;gap:7px;padding:9px 11px}.parent-header-actions .top-action-button span{display:inline}}
