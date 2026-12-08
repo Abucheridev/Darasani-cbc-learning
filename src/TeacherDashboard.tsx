@@ -218,7 +218,6 @@ export default function TeacherDashboard({ user, fullName, onSignOut }: { user: 
 
   const saveAssistantOutput = async (publish: boolean) => {
     if (!supabase || !aiTopic || !aiGenerated.trim() || busy) return;
-    const selectedGrade = Number(areas.find(a => a.id === aiArea)?.grade ?? classGrade);
     setBusy(true); setError(""); setNotice("");
     try {
       if (aiAction === "notes") {
