@@ -144,7 +144,7 @@ set search_path = ''
 as $$
 declare
   caller_id uuid := auth.uid();
-  student_id uuid;
+  v_student_id uuid;
   student_name text;
   student_grade integer;
   link_row public.parent_student_links%rowtype;
@@ -159,24 +159,24 @@ begin
   end if;
 
   select p.id, p.full_name, p.grade
-    into student_id, student_name, student_grade
+    into v_student_id, student_name, student_grade
     from public.profiles p
    where p.student_code = upper(trim(coalesce(p_student_code, '')))
      and p.role = 'student';
 
-  if student_id is null then
+  if v_student_id is null then
     raise exception 'No student was found for that code. Check the code and try again.';
   end if;
 
   insert into public.parent_student_links (parent_id, student_id, status, requested_at, reviewed_at, reviewed_by)
-  values (caller_id, student_id, 'pending', now(), null, null)
+  values (caller_id, v_student_id, 'pending', now(), null, null)
   on conflict (parent_id, student_id) do update
     set status = 'pending', requested_at = now(), reviewed_at = null, reviewed_by = null
     where public.parent_student_links.status = 'rejected';
 
   select * into link_row
     from public.parent_student_links
-   where parent_id = caller_id and student_id = student_id;
+   where parent_id = caller_id and student_id = v_student_id;
 
   return jsonb_build_object(
     'student_name', student_name,
