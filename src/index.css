@@ -607,3 +607,11 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .parent-community-section{min-height:420px}
 .parent-community-section .community-workspace{width:100%}
 @media(max-width:520px){.parent-tabs{display:grid;grid-template-columns:1fr 1fr}.parent-tabs button{padding:9px 8px;font-size:12px}}
+
+
+/* Keep the Find people search action clearly visible in every dashboard theme and viewport. */
+.community-workspace .community-form-row .community-search-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-width:104px;min-height:44px;padding:11px 16px!important;background:#17633c!important;border:1px solid #17633c!important;border-radius:9px!important;color:#fff!important;font-size:12px!important;font-weight:800!important;line-height:1.2!important;opacity:1!important;visibility:visible!important;position:relative;z-index:1;box-shadow:0 2px 6px rgba(23,99,60,.18)}
+.community-workspace .community-form-row .community-search-button:hover:not(:disabled){background:#104b2c!important;border-color:#104b2c!important}
+.community-workspace .community-form-row .community-search-button:disabled{background:#6b8976!important;border-color:#6b8976!important;color:#fff!important;opacity:1!important;cursor:not-allowed}
+.community-workspace .community-form-row .community-search-button:focus-visible{outline:3px solid #e2b93b;outline-offset:3px}
+@media(max-width:560px){.community-workspace .community-form-row .community-search-button{width:100%;min-height:46px}}
