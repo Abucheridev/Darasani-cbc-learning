@@ -253,15 +253,6 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setPeople((data ?? []) as Person[]);
   };
 
-  const sendFriendRequest = async (person: Person) => {
-    if (!supabase || !user) return;
-    setBusy(true); setError(""); setNotice("");
-    const { error: sendError } = await supabase.from("community_friend_requests").insert({ requester_id: user.id, recipient_id: person.id });
-    setBusy(false);
-    if (sendError) setError(sendError.message);
-    else { setNotice("Friend request sent."); await loadCore(); }
-  };
-
   const respondRequest = async (request: FriendRequest, status: "accepted" | "declined" | "cancelled") => {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
