@@ -500,7 +500,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     <div className="community-icon"><Users size={32}/></div><span className="eyebrow">DARASANI COMMUNITY</span>
     <h2>Learn better together</h2><p>Sign in to connect with classmates and teachers, join guided groups, and take part in your school community.</p>
     <button className="primary-button" onClick={onSignIn}>Sign in to Community <ChevronRight size={16}/></button>
-    <p className="community-safety-note"><Lock size={15}/> Private conversations are available to people connected through approved classes, linked family accounts or accepted community connections.</p>
+    <p className="community-safety-note"><Lock size={15}/> Teachers and parents can message each other directly. Student conversations are limited to approved classes, linked family accounts or accepted community connections.</p>
   </section>;
 
   return <section className="community-workspace">
@@ -518,7 +518,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     {busy && <p className="community-muted"><RefreshCw size={14}/> Working…</p>}
     {section === "friends" && <div className="community-columns">
       <section className="community-panel">
-        <h3>Find people</h3><p className="community-muted">Find people connected to your approved classes, linked family accounts or community connections.</p>
+        <h3>Find people</h3><p className="community-muted">Find teachers and parents across Darasani, plus learners connected through approved classes or linked family accounts.</p>
         <form className="community-form-row" onSubmit={searchPeople}><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} minLength={2} placeholder="Search people…" /><button type="submit" className="primary-button community-search-button" disabled={busy||peopleQuery.trim().length<2}><Search size={16}/> Search</button></form>
         <div className="community-person-list">{people.map(person=><article key={person.id}><div className="community-avatar">{person.full_name.slice(0,1).toUpperCase()}</div><div className="community-person-meta"><strong>{person.full_name}</strong><span>{person.role==="teacher"?"Teacher":person.role==="parent"?"Parent":`Grade ${person.grade ?? "—"} learner`} {person.username ? "· @"+person.username : ""}</span></div>
             <button className="community-small-button" onClick={()=>void startChat(person)} disabled={busy}><MessageCircle size={14}/> Message</button><button className="community-report-link" onClick={()=>setReportTarget({id:person.id,type:"community_user",userId:person.id})}>Report</button>
@@ -617,7 +617,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       </button>)}
     </section>}
     {section === "safety" && <div className="community-columns">
-      <section className="community-panel"><h3>Community safety</h3><p>Darasani expects respectful, age-appropriate communication. Do not share passwords, private contact details, inappropriate images or harmful content.</p><ul className="community-safety-list"><li>Report harassment, bullying, impersonation, spam or unsafe content.</li><li>Message people connected through approved classes, linked parent–student accounts, accepted community connections, or approved school spaces.</li><li>Keep conversations focused on learning and treat other members respectfully.</li><li>Administrators may review reports and take action under Darasani's community rules.</li></ul></section>
+      <section className="community-panel"><h3>Community safety</h3><p>Darasani expects respectful, age-appropriate communication. Do not share passwords, private contact details, inappropriate images or harmful content.</p><ul className="community-safety-list"><li>Report harassment, bullying, impersonation, spam or unsafe content.</li><li>Teachers and parents may message each other directly. Student conversations are limited to approved classes, linked family accounts and accepted community connections.</li><li>Keep conversations focused on learning and treat other members respectfully.</li><li>Administrators may review reports and take action under Darasani's community rules.</li></ul></section>
       <section className="community-panel"><h3>Submit a report</h3><p className="community-muted">Use the Report link beside a message, group or school post to submit a specific concern. Reports are private and visible to you and authorized moderators.</p>
         <div className="community-safety-callout"><ShieldAlert size={20}/><div><strong>Need to report a person?</strong><p>Search for the account in Friends, then use the report action when available. Do not engage with abusive messages.</p></div></div>
       </section>
