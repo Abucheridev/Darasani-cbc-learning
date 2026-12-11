@@ -313,7 +313,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setBusy(false);
     if (createError) { setError(createError.message); return; }
     setGroupName(""); setGroupDescription(""); setGroupClass("");
-    setNotice("Learning group created. Approved learners and their linked parents have been added.");
+    setNotice(groupVisibility === "class_members" ? "Class group created with approved learners and linked parents." : "Mixed learning group created. Add teachers, learners and linked parents from your approved classes.");
     await loadCore();
     const { data: createdGroup } = await supabase.from("community_groups").select("conversation_id").eq("id", data).maybeSingle();
     if (createdGroup?.conversation_id) setSelectedConversation(createdGroup.conversation_id);
@@ -326,7 +326,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     const { error: inviteError } = await supabase.rpc("community_add_group_member", { p_group_id: groupId, p_user_id: inviteFriendId });
     setBusy(false);
     if (inviteError) setError(inviteError.message);
-    else { setNotice("Friend added to the learning group."); setInviteFriendId(""); await loadCore(); }
+    else { setNotice("Member added to the learning group."); setInviteFriendId(""); await loadCore(); }
   };
 
   const createSchool = async (event: FormEvent<HTMLFormElement>) => {
@@ -567,11 +567,11 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       </section>
     </div>}
     {section === "groups" && <div className="community-columns">
-      {profile?.role==="teacher"&&<section className="community-panel"><h3>Create a learning group</h3><p className="community-muted">Create a guided class, discussion, revision or club group. Class-linked groups automatically include approved learners and their linked parents.</p>
+      {profile?.role==="teacher"&&<section className="community-panel"><h3>Create a learning group</h3><p className="community-muted">Create a class group or a mixed group with teachers, learners and linked parents from your approved classes. Mixed groups can bring several classes together for revision, projects or discussions.</p>
         <form className="community-form" onSubmit={createGroup}>
           <label>Group name<input required minLength={3} maxLength={100} value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Grade 7 Science Revision"/></label>
           <label>Group type<select value={groupType} onChange={e=>setGroupType(e.target.value)}><option value="class">Class</option><option value="discussion">Discussion</option><option value="revision">Revision</option><option value="club">Club</option></select></label>
-          <label>Who can join?<select value={groupVisibility} onChange={e=>{setGroupVisibility(e.target.value);if(e.target.value==="invite_only")setGroupClass("");}}><option value="class_members">Approved learners and linked parents in a class</option><option value="invite_only">Invite-only accepted friends</option></select></label>
+          <label>Who can join?<select value={groupVisibility} onChange={e=>{setGroupVisibility(e.target.value);if(e.target.value==="invite_only")setGroupClass("");}}><option value="class_members">Approved learners and linked parents in a class</option><option value="invite_only">Mixed group — invite teachers and learners across your classes</option></select></label>
           {groupVisibility==="class_members"&&<label>Link your class<select required value={groupClass} onChange={e=>setGroupClass(e.target.value)}><option value="">Choose one of your classes</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · Grade {item.grade??"—"}</option>)}</select></label>}
           <label>Description<textarea rows={3} maxLength={500} value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="What will learners discuss or practise?"/></label>
           <button className="primary-button" disabled={busy||!groupName.trim()||groupVisibility==="class_members"&&!groupClass}><Plus size={15}/> Create group</button>
@@ -579,7 +579,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       </section>}
       <section className="community-panel"><h3>Your learning groups</h3>
         {!myGroups.length&&<p className="community-muted">Groups you own or have joined will appear here.</p>}
-        {myGroups.map(group=><article className="community-group-card" key={group.id}><div><strong>{group.name}</strong><span>{group.group_type} · {group.visibility==="class_members"?"Class members":"Invite only"}</span><p>{group.description}</p>{profile?.role==="teacher"&&group.owner_teacher_id===user.id&&group.visibility==="invite_only"&&<div className="community-form-row"><select value={inviteFriendId} onChange={e=>setInviteFriendId(e.target.value)}><option value="">Choose an accepted friend</option>{friendIds.map(id=><option key={id} value={id}>{peopleById[id]?.full_name||"Friend"}</option>)}</select><button className="community-small-button" onClick={()=>void addFriendToGroup(group.id)} disabled={busy||!inviteFriendId}>Add member</button></div>}</div><div className="community-actions"><button className="community-small-button" onClick={()=>{setSelectedConversation(group.conversation_id);setSection("messages");}}><MessageCircle size={14}/> Open chat</button><button className="community-report-link" onClick={()=>setReportTarget({id:group.id,type:"community_group"})}>Report</button></div></article>)}
+        {myGroups.map(group=><article className="community-group-card" key={group.id}><div><strong>{group.name}</strong><span>{group.group_type} · {group.visibility==="class_members"?"Class members":"Invite only"}</span><p>{group.description}</p>{profile?.role==="teacher"&&group.owner_teacher_id===user.id&&group.visibility==="invite_only"&&<div className="community-form-row"><select value={inviteFriendId} onChange={e=>setInviteFriendId(e.target.value)}><option value="">Choose a person you searched for</option>{people.map(person=><option key={person.id} value={person.id}>{person.full_name} · {person.role==="teacher"?"Teacher":person.role==="parent"?"Parent":`Grade ${person.grade??"—"} learner`}</option>)}</select><button className="community-small-button" onClick={()=>void addFriendToGroup(group.id)} disabled={busy||!inviteFriendId}>Add member</button></div><p className="community-muted">Search for people in the People tab first. Learners and parents must be connected to one of your approved classes; teachers can be invited across classes.</p>}</div><div className="community-actions"><button className="community-small-button" onClick={()=>{setSelectedConversation(group.conversation_id);setSection("messages");}}><MessageCircle size={14}/> Open chat</button><button className="community-report-link" onClick={()=>setReportTarget({id:group.id,type:"community_group"})}>Report</button></div></article>)}
       </section>
     </div>}
     {section === "schools" && <div className="community-columns">
