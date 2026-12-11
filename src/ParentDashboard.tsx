@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import type { FormEvent } from "react";
-import { Activity, ArrowLeft, BookOpen, CheckCircle2, GraduationCap, Link2, LogOut, RefreshCw, Search, Users } from "lucide-react";
+import { Activity, ArrowLeft, BookOpen, CheckCircle2, GraduationCap, Link2, LogOut, RefreshCw, Search, Users, MessageCircle } from "lucide-react";
+import CommunityWorkspace from "./CommunityWorkspace";
 import { supabase } from "./lib/supabase";
 
+type ParentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null; student_code?: string | null };
 type Student = { student_id: string; full_name: string; grade: number | null; student_code: string; linked_at: string | null };
 type LinkRequest = { student_name: string; grade: number | null; status: string; requested_at: string };
 type Attempt = { id: string; student_id: string; grade: number; mode: string; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
 
-export default function ParentDashboard({ fullName, onSignOut }: { fullName: string; onSignOut: () => void }) {
+export default function ParentDashboard({ fullName, user, profile, onSignOut }: { fullName: string; user: User; profile: ParentProfile; onSignOut: () => void }) {
+  const [activeTab, setActiveTab] = useState<"overview" | "community">("overview");
   const [studentCode, setStudentCode] = useState("");
   const [students, setStudents] = useState<Student[]>([]);
   const [requests, setRequests] = useState<LinkRequest[]>([]);
@@ -73,6 +77,9 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
       <div className="parent-header-actions" style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}><button className="top-action-button" onClick={() => void loadData()} disabled={loading} aria-label="Refresh parent portal data"><RefreshCw size={16} className={loading ? "refresh-spinning" : ""}/><span>{loading ? "Refreshing…" : "Refresh"}</span></button><button className="top-action-button" onClick={onSignOut} aria-label="Back to account selection"><ArrowLeft size={16}/> <span>Back</span></button><button className="top-action-button" onClick={onSignOut}><LogOut size={16}/> <span>Sign out</span></button></div>
     </header>
 
+    <nav className="parent-tabs" aria-label="Parent portal sections"><button type="button" className={activeTab === "overview" ? "active" : ""} onClick={() => setActiveTab("overview")}><Activity size={17}/> Learning overview</button><button type="button" className={activeTab === "community" ? "active" : ""} onClick={() => setActiveTab("community")}><MessageCircle size={17}/> Community</button></nav>
+
+    {activeTab === "community" ? <section className="parent-community-section"><CommunityWorkspace user={user} profile={profile} /></section> : <>
     <section className="parent-link-card">
       <div className="parent-card-icon"><Link2 size={22}/></div>
       <div className="parent-link-copy"><h2>Connect a student</h2><p>Enter the unique Darasani Student ID shared by your child. A connection request must be approved before reports become visible.</p></div>
@@ -117,5 +124,6 @@ export default function ParentDashboard({ fullName, onSignOut }: { fullName: str
       {requests.length ? <div className="parent-request-list">{requests.map((request, index) => <article key={request.student_name + request.requested_at + index}><div><strong>{request.student_name}</strong><span>Grade {request.grade ?? "—"} · {new Date(request.requested_at).toLocaleDateString()}</span></div><span className={request.status === "approved" ? "parent-status approved" : "parent-status"}>{request.status}</span></article>)}</div> : <p className="parent-muted">No connection requests yet.</p>}
     </section>
     <p className="parent-privacy-note">Student reports remain private until the student approves your connection request. Parent access is free.</p>
+    </>}
   </div>;
 }
