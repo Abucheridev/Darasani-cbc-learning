@@ -205,6 +205,10 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       .on("postgres_changes", { event: "*", schema: "public", table: "community_messages", filter: "conversation_id=eq." + selectedConversation }, () => {
         void loadMessages(selectedConversation).catch(e => setError(errorText(e)));
         void loadCore().catch(e => setError(errorText(e)));
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "community_conversation_members", filter: "conversation_id=eq." + selectedConversation }, payload => {
+        const changedUser = (payload.new as {user_id?:string})?.user_id;
+        if (changedUser && changedUser !== user.id) void loadMessages(selectedConversation).catch(e => setError(errorText(e)));
       }).subscribe();
     return () => { void supabase?.removeChannel(channel); };
   }, [selectedConversation, loadMessages, loadCore]);
