@@ -528,7 +528,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     {section === "friends" && <div className="community-columns">
       <section className="community-panel">
         <h3>Find people</h3><p className="community-muted">Search by a learner or teacher's name or username.</p>
-        <form className="community-form-row" onSubmit={searchPeople}><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} minLength={2} placeholder="Search people…" /><button className="primary-button" disabled={busy||peopleQuery.trim().length<2}><Search size={16}/> Search</button></form>
+        <form className="community-form-row" onSubmit={searchPeople}><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} minLength={2} placeholder="Search people…" /><button type="submit" className="primary-button community-search-button" disabled={busy||peopleQuery.trim().length<2}><Search size={16}/> Search</button></form>
         <div className="community-person-list">{people.map(person=>{
           const existing = requests.find(row => row.requester_id===person.id&&row.recipient_id===user.id || row.requester_id===user.id&&row.recipient_id===person.id);
           const isFriend = friendIds.includes(person.id);
