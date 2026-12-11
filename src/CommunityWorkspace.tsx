@@ -509,16 +509,16 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     <div className="community-icon"><Users size={32}/></div><span className="eyebrow">DARASANI COMMUNITY</span>
     <h2>Learn better together</h2><p>Sign in to connect with classmates and teachers, join guided groups, and take part in your school community.</p>
     <button className="primary-button" onClick={onSignIn}>Sign in to Community <ChevronRight size={16}/></button>
-    <p className="community-safety-note"><Lock size={15}/> Private conversations are available only to accepted friends and approved group or school members.</p>
+    <p className="community-safety-note"><Lock size={15}/> Private conversations are available to people connected through approved classes, linked family accounts or accepted community connections.</p>
   </section>;
 
   return <section className="community-workspace">
-    <div className="page-intro"><span className="eyebrow">LEARN TOGETHER</span><h2>Your Darasani community</h2><p>Connect respectfully, ask questions and learn with other students and teachers.</p></div>
+    <div className="page-intro"><span className="eyebrow">LEARN TOGETHER</span><h2>Your Darasani community</h2><p>Connect directly with the teachers, students and parents who are part of your learning community.</p></div>
     {error && <div className="community-alert error" role="alert">{error}</div>}
     {notice && <div className="community-alert success" role="status">{notice}</div>}
     <div className="community-tabs">
       {[
-        ["messages","Messages",MessageCircle],["friends","Friends",Users],["groups","Learning groups",UserPlus],["schools","Schools",School],["notifications","Notifications",Bell],["safety","Safety",ShieldAlert]
+        ["messages","Messages",MessageCircle],["friends","People",Users],["groups","Learning groups",UserPlus],["schools","Schools",School],["notifications","Notifications",Bell],["safety","Safety",ShieldAlert]
       ].map(([id,label,Icon]) => {
         const IconComponent = Icon as typeof Users;
         return <button key={String(id)} className={section===id?"active":""} onClick={()=>setSection(id as typeof section)}><IconComponent size={17}/>{String(label)}{id==="notifications"&&notifications.some(item=>!item.read_at)&&<span className="community-unread-count">{notifications.filter(item=>!item.read_at).length}</span>}</button>;
@@ -527,15 +527,11 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     {busy && <p className="community-muted"><RefreshCw size={14}/> Working…</p>}
     {section === "friends" && <div className="community-columns">
       <section className="community-panel">
-        <h3>Find people</h3><p className="community-muted">Search by a learner or teacher's name or username.</p>
+        <h3>Find people</h3><p className="community-muted">Find people connected to your approved classes, linked family accounts or community connections.</p>
         <form className="community-form-row" onSubmit={searchPeople}><input value={peopleQuery} onChange={e=>setPeopleQuery(e.target.value)} minLength={2} placeholder="Search people…" /><button type="submit" className="primary-button community-search-button" disabled={busy||peopleQuery.trim().length<2}><Search size={16}/> Search</button></form>
-        <div className="community-person-list">{people.map(person=>{
-          const existing = requests.find(row => row.requester_id===person.id&&row.recipient_id===user.id || row.requester_id===user.id&&row.recipient_id===person.id);
-          const isFriend = friendIds.includes(person.id);
-          return <article key={person.id}><div className="community-avatar">{person.full_name.slice(0,1).toUpperCase()}</div><div className="community-person-meta"><strong>{person.full_name}</strong><span>{person.role==="teacher"?"Teacher":person.role==="parent"?"Parent":`Grade ${person.grade ?? "—"} learner`} {person.username ? "· @"+person.username : ""}</span></div>
-            {isFriend?<span className="community-status"><Check size={14}/> Friend</span>:existing?.status==="pending"?<span className="community-status">Request pending</span>:existing?<span className="community-status">{existing.status}</span>:<button className="community-small-button" onClick={()=>void sendFriendRequest(person)} disabled={busy}><UserPlus size={14}/> Add friend</button>}<button className="community-report-link" onClick={()=>setReportTarget({id:person.id,type:"community_user",userId:person.id})}>Report</button>
-          </article>;
-        })}</div>
+        <div className="community-person-list">{people.map(person=><article key={person.id}><div className="community-avatar">{person.full_name.slice(0,1).toUpperCase()}</div><div className="community-person-meta"><strong>{person.full_name}</strong><span>{person.role==="teacher"?"Teacher":person.role==="parent"?"Parent":`Grade ${person.grade ?? "—"} learner`} {person.username ? "· @"+person.username : ""}</span></div>
+            <button className="community-small-button" onClick={()=>void startChat(person)} disabled={busy}><MessageCircle size={14}/> Message</button><button className="community-report-link" onClick={()=>setReportTarget({id:person.id,type:"community_user",userId:person.id})}>Report</button>
+          </article>)}</div>
       </section>
       <section className="community-panel">
         <h3>Friend requests</h3><div className="community-subheading">Received</div>
@@ -551,7 +547,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     </div>}
     {section === "messages" && <div className="community-chat-layout">
       <aside className="community-panel community-conversation-list"><div className="community-panel-heading"><h3>Conversations</h3><button className="community-icon-button" onClick={()=>setSection("friends")} title="Find friends"><Plus size={17}/></button></div>
-        {!conversations.length&&<p className="community-muted">No conversations yet. Add a friend to start a private chat.</p>}
+        {!conversations.length&&<p className="community-muted">No conversations yet. Find a connected teacher, student or parent to start a private chat.</p>}
         {conversations.map(conversation=><button key={conversation.id} className={selectedConversation===conversation.id?"community-conversation active":"community-conversation"} onClick={()=>setSelectedConversation(conversation.id)}>
           <div className="community-avatar">{(groups.find(g=>g.conversation_id===conversation.id)?.name||conversation.title||"D").slice(0,1).toUpperCase()}</div>
           <div><strong>{otherForConversation(conversation.id)}</strong><span>{conversation.conversation_type==="direct"?"Private chat":conversation.conversation_type==="group"?"Learning group":"School space"}</span></div>
@@ -576,7 +572,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
             <textarea value={messageText} onChange={e=>setMessageText(e.target.value)} rows={2} maxLength={5000} placeholder="Write a respectful message…" />
             <div className="community-composer-footer"><label className="community-attach"><Paperclip size={15}/> Attach<input id="community-attachment" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,audio/mpeg,audio/mp4,audio/ogg,audio/webm" onChange={e=>setAttachment(e.target.files?.[0]??null)}/></label><span>{attachment?.name||"Max 15 MB"}</span><button className="primary-button" disabled={busy||(!messageText.trim()&&!attachment)}><Send size={15}/> Send</button></div>
           </form>
-        </> : <div className="community-chat-empty"><MessageCircle size={34}/><h3>Your conversations</h3><p>Select a chat or find an accepted friend to start messaging.</p><button className="primary-button" onClick={()=>setSection("friends")}>Find friends <ChevronRight size={15}/></button></div>}
+        </> : <div className="community-chat-empty"><MessageCircle size={34}/><h3>Your conversations</h3><p>Select a chat or find a connected person to start messaging.</p><button className="primary-button" onClick={()=>setSection("friends")}>Find friends <ChevronRight size={15}/></button></div>}
       </section>
     </div>}
     {section === "groups" && <div className="community-columns">
