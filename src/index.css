@@ -598,3 +598,12 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 .parent-header-actions .top-action-button:first-child:hover:not(:disabled){background:#104b2c;border-color:#104b2c}
 .parent-refresh-time{color:var(--muted);font-size:10px;white-space:nowrap}
 @media(max-width:620px){.parent-header-actions{width:100%}.parent-header-actions .top-action-button{width:auto;min-width:0;min-height:40px;gap:7px;padding:9px 11px}.parent-header-actions .top-action-button span{display:inline}}
+
+
+/* Parent portal navigation and shared community workspace */
+.parent-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.parent-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:700 13px Manrope,sans-serif;cursor:pointer}
+.parent-tabs button.active{background:var(--accent,#17633c);color:#fff}
+.parent-community-section{min-height:420px}
+.parent-community-section .community-workspace{width:100%}
+@media(max-width:520px){.parent-tabs{display:grid;grid-template-columns:1fr 1fr}.parent-tabs button{padding:9px 8px;font-size:12px}}
