@@ -724,7 +724,7 @@ export default function App() {
     return <div className="app"><div className="teacher-loading">Loading your Darasani CBC account…</div></div>;
   }
   if (user && profile?.role === "parent") {
-    return <ParentDashboard fullName={profile.full_name || user.email || "Parent"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
+    return <ParentDashboard fullName={profile.full_name || user.email || "Parent"} user={user} profile={profile} onSignOut={() => { void supabase?.auth.signOut(); }} />;
   }
   if (user && profile?.role === "teacher") {
     return <TeacherDashboard user={user} fullName={profile.full_name || user.email || "Teacher"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
