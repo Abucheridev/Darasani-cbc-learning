@@ -199,7 +199,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   }, [user, loadCore]);
 
   useEffect(() => {
-    if (!selectedConversation || !supabase) { setMessages([]); return; }
+    if (!selectedConversation || !supabase || !user) { setMessages([]); return; }
     void loadMessages(selectedConversation).catch(e => setError(errorText(e)));
     const channel = supabase.channel("community-messages-" + selectedConversation)
       .on("postgres_changes", { event: "*", schema: "public", table: "community_messages", filter: "conversation_id=eq." + selectedConversation }, () => {
