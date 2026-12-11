@@ -313,7 +313,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setBusy(false);
     if (createError) { setError(createError.message); return; }
     setGroupName(""); setGroupDescription(""); setGroupClass("");
-    setNotice("Learning group created. Approved learners from the linked class have been added.");
+    setNotice("Learning group created. Approved learners and their linked parents have been added.");
     await loadCore();
     const { data: createdGroup } = await supabase.from("community_groups").select("conversation_id").eq("id", data).maybeSingle();
     if (createdGroup?.conversation_id) setSelectedConversation(createdGroup.conversation_id);
@@ -567,11 +567,11 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
       </section>
     </div>}
     {section === "groups" && <div className="community-columns">
-      {profile?.role==="teacher"&&<section className="community-panel"><h3>Create a learning group</h3><p className="community-muted">Create a guided class, discussion, revision or club group. Class-linked groups automatically include approved learners in your class.</p>
+      {profile?.role==="teacher"&&<section className="community-panel"><h3>Create a learning group</h3><p className="community-muted">Create a guided class, discussion, revision or club group. Class-linked groups automatically include approved learners and their linked parents.</p>
         <form className="community-form" onSubmit={createGroup}>
           <label>Group name<input required minLength={3} maxLength={100} value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Grade 7 Science Revision"/></label>
           <label>Group type<select value={groupType} onChange={e=>setGroupType(e.target.value)}><option value="class">Class</option><option value="discussion">Discussion</option><option value="revision">Revision</option><option value="club">Club</option></select></label>
-          <label>Who can join?<select value={groupVisibility} onChange={e=>{setGroupVisibility(e.target.value);if(e.target.value==="invite_only")setGroupClass("");}}><option value="class_members">Approved learners in a class</option><option value="invite_only">Invite-only accepted friends</option></select></label>
+          <label>Who can join?<select value={groupVisibility} onChange={e=>{setGroupVisibility(e.target.value);if(e.target.value==="invite_only")setGroupClass("");}}><option value="class_members">Approved learners and linked parents in a class</option><option value="invite_only">Invite-only accepted friends</option></select></label>
           {groupVisibility==="class_members"&&<label>Link your class<select required value={groupClass} onChange={e=>setGroupClass(e.target.value)}><option value="">Choose one of your classes</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · Grade {item.grade??"—"}</option>)}</select></label>}
           <label>Description<textarea rows={3} maxLength={500} value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="What will learners discuss or practise?"/></label>
           <button className="primary-button" disabled={busy||!groupName.trim()||groupVisibility==="class_members"&&!groupClass}><Plus size={15}/> Create group</button>
