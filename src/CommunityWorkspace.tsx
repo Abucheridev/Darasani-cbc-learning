@@ -11,7 +11,7 @@ import { supabase } from "./lib/supabase";
 type Person = { id: string; full_name: string; username: string | null; role: string; grade: number | null; avatar_url?: string | null };
 type FriendRequest = { id: string; requester_id: string; recipient_id: string; status: string; created_at: string };
 type Conversation = { id: string; conversation_type: string; title: string | null; updated_at: string; school_id?: string | null };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; message_type: string; body: string | null; attachment_path: string | null; created_at: string; deleted_at: string | null };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; message_type: string; body: string | null; attachment_path: string | null; created_at: string; deleted_at: string | null; localStatus?: "pending" | "failed"; localFile?: File | null };
 type Group = { id: string; conversation_id: string; owner_teacher_id: string; linked_class_group_id: string | null; school_id?: string | null; name: string; description: string | null; group_type: string; visibility: string };
 type SchoolSpace = { id: string; name: string; slug: string; description: string | null; created_by: string; verification_status: string };
 type SchoolPost = { id: string; school_id: string; author_id: string; post_type: string; title: string; body: string; is_pinned: boolean; created_at: string };
@@ -47,6 +47,7 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<string>("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [readMembers, setReadMembers] = useState<Array<{user_id:string;last_read_at:string|null}>>([]);
   const [messageText, setMessageText] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [schools, setSchools] = useState<SchoolSpace[]>([]);
@@ -179,11 +180,18 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
 
   const loadMessages = useCallback(async (conversationId: string) => {
     if (!supabase || !user || !conversationId) return;
-    const { data, error: loadError } = await supabase.from("community_messages")
-      .select("id,conversation_id,sender_id,message_type,body,attachment_path,created_at,deleted_at")
-      .eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(200);
+    const [{ data, error: loadError }, { data: memberData, error: memberError }] = await Promise.all([
+      supabase.from("community_messages").select("id,conversation_id,sender_id,message_type,body,attachment_path,created_at,deleted_at")
+        .eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(200),
+      supabase.from("community_conversation_members").select("user_id,last_read_at").eq("conversation_id", conversationId)
+    ]);
     if (loadError) throw loadError;
-    setMessages((data ?? []) as ChatMessage[]);
+    if (memberError) throw memberError;
+    setMessages(previous => {
+      const local = previous.filter(message => message.id.startsWith("local-") && message.conversation_id === conversationId);
+      return [...((data ?? []) as ChatMessage[]), ...local];
+    });
+    setReadMembers(((memberData ?? []) as Array<{user_id:string;last_read_at:string|null}>).filter(member=>member.user_id!==user.id));
     const { error: readError } = await supabase.from("community_conversation_members").update({ last_read_at: new Date().toISOString() })
       .eq("conversation_id", conversationId).eq("user_id", user.id);
     if (readError) throw readError;
@@ -286,32 +294,59 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
     setSection("messages");
   };
 
+  const transmitMessage = async (conversationId: string, body: string, file: File | null) => {
+    if (!supabase || !user) throw new Error("Sign in to send messages.");
+    let path: string | null = null;
+    let type = "text";
+    if (file) {
+      if (file.size > 15 * 1024 * 1024) throw new Error("Attachments must be 15 MB or smaller.");
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
+      path = conversationId + "/" + user.id + "/" + Date.now() + "-" + safeName;
+      const { error: uploadError } = await supabase.storage.from("community-attachments").upload(path, file, { upsert: false, contentType: file.type });
+      if (uploadError) throw uploadError;
+      type = file.type.startsWith("image/") ? "image" : file.type.startsWith("audio/") ? "audio" : "file";
+    }
+    const { error: insertError } = await supabase.from("community_messages").insert({
+      conversation_id: conversationId, sender_id: user.id, message_type: type,
+      body: body || null, attachment_path: path
+    });
+    if (insertError) throw insertError;
+  };
+
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !user || !selectedConversation || (!messageText.trim() && !attachment)) return;
+    const conversationId = selectedConversation;
+    const body = messageText.trim();
+    const file = attachment;
+    const localId = "local-" + Date.now();
+    setMessages(rows => [...rows, {id:localId,conversation_id:conversationId,sender_id:user.id,message_type:file?"file":"text",body:body||null,attachment_path:null,created_at:new Date().toISOString(),deleted_at:null,localStatus:"pending",localFile:file}]);
     setBusy(true); setError(""); setNotice("");
+    setMessageText(""); setAttachment(null);
+    const input = document.getElementById("community-attachment") as HTMLInputElement | null;
+    if (input) input.value = "";
     try {
-      let path: string | null = null;
-      let type = "text";
-      if (attachment) {
-        if (attachment.size > 15 * 1024 * 1024) throw new Error("Attachments must be 15 MB or smaller.");
-        const safeName = attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
-        path = selectedConversation + "/" + user.id + "/" + Date.now() + "-" + safeName;
-        const { error: uploadError } = await supabase.storage.from("community-attachments").upload(path, attachment, { upsert: false, contentType: attachment.type });
-        if (uploadError) throw uploadError;
-        type = attachment.type.startsWith("image/") ? "image" : attachment.type.startsWith("audio/") ? "audio" : "file";
-      }
-      const { error: insertError } = await supabase.from("community_messages").insert({
-        conversation_id: selectedConversation, sender_id: user.id, message_type: type,
-        body: messageText.trim() || null, attachment_path: path
-      });
-      if (insertError) throw insertError;
-      setMessageText(""); setAttachment(null);
-      const input = document.getElementById("community-attachment") as HTMLInputElement | null;
-      if (input) input.value = "";
-      await loadMessages(selectedConversation);
-    } catch (e) { setError(errorText(e)); }
-    finally { setBusy(false); }
+      await transmitMessage(conversationId,body,file);
+      setMessages(rows=>rows.filter(message=>message.id!==localId));
+      await loadMessages(conversationId);
+    } catch (e) {
+      setMessages(rows=>rows.map(message=>message.id===localId?{...message,localStatus:"failed"}:message));
+      setError(errorText(e));
+    } finally { setBusy(false); }
+  };
+
+  const retryMessage = async (message: ChatMessage) => {
+    if (!message.localStatus || !user) return;
+    setBusy(true); setError("");
+    setMessages(rows=>rows.map(item=>item.id===message.id?{...item,localStatus:"pending"}:item));
+    try {
+      await transmitMessage(message.conversation_id,message.body||"",message.localFile||null);
+      setMessages(rows=>rows.filter(item=>item.id!==message.id));
+      await loadMessages(message.conversation_id);
+    } catch (e) {
+      setMessages(rows=>rows.map(item=>item.id===message.id?{...item,localStatus:"failed"}:item));
+      setError(errorText(e));
+    } finally { setBusy(false); }
   };
 
   const createGroup = async (event: FormEvent<HTMLFormElement>) => {
@@ -569,6 +604,13 @@ export default function CommunityWorkspace({ user, profile, classes = [], onSign
               <div><span>{message.sender_id===user.id?"You":peopleById[message.sender_id]?.full_name||"Community member"}</span><time>{stamp(message.created_at)}</time></div>
               {message.deleted_at?<p className="community-deleted">This message was removed.</p>:message.body&&<p>{message.body}</p>}
               {message.attachment_path&&<button className="community-attachment-link" onClick={()=>void downloadAttachment(message.attachment_path!)}><FileText size={14}/> Open attachment</button>}
+              {message.sender_id===user.id&&<div className={"community-message-status "+(message.localStatus==="failed"?"failed":message.localStatus==="pending"?"pending":"")}>
+                {message.localStatus==="pending"?"Pending":message.localStatus==="failed"?<>Not sent <button type="button" onClick={()=>void retryMessage(message)} disabled={busy}>Retry</button></>:(()=>{
+                  const readers=readMembers.filter(member=>member.last_read_at&&new Date(member.last_read_at).getTime()>=new Date(message.created_at).getTime()).length;
+                  const total=readMembers.length;
+                  return readers===0?"Sent":total===1?"Read":"Read by "+readers+" of "+total;
+                })()}
+              </div>}
               <button className="community-report-link" onClick={()=>setReportTarget({id:message.id,type:"community_message",userId:message.sender_id})}>Report</button>
             </article>)}
           </div>
