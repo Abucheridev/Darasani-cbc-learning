@@ -700,3 +700,110 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 @media(prefers-reduced-motion:reduce){
   .app *, .app *::before, .app *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Student workspace v2 — simplified information architecture and deliberate motion */
+.app .sidebar{width:238px;padding:25px 15px 16px}
+.app .brand{padding-bottom:34px}
+.app .primary-nav{display:grid;gap:5px}
+.app .nav-item{min-height:44px;padding:10px 11px;font-size:12px}
+.app .nav-more{margin-top:8px;border-top:1px solid var(--line);padding-top:9px}
+.app .nav-more>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px;border-radius:10px;color:#667085;font-size:12px;font-weight:700;cursor:pointer}
+.app .nav-more>summary::-webkit-details-marker{display:none}
+.app .nav-more>summary:hover,.app .nav-more[open]>summary{background:#f1f5fb;color:#245ec7}
+.app .nav-more>summary span{flex:1}
+.app .nav-more-chevron{transition:transform .2s ease}
+.app .nav-more[open] .nav-more-chevron{transform:rotate(90deg)}
+.app .nav-more nav{display:grid;gap:4px;padding:5px 0 0 8px}
+.app .sidebar-bottom{padding-top:16px;border-top:1px solid var(--line)}
+.app .profile-row{padding:0 4px}
+.app .topbar{padding:0 clamp(18px,3vw,42px)}
+.app .top-actions{gap:10px}
+.app .header-more{position:relative}
+.app .header-more>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.app .header-more>summary::-webkit-details-marker{display:none}
+.app .header-more>summary:hover,.app .header-more[open]>summary{background:#f1f5fb;color:#245ec7}
+.app .header-more-menu{position:absolute;right:0;top:calc(100% + 9px);z-index:20;display:grid;gap:3px;min-width:220px;padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 38px rgba(16,24,40,.16);animation:menu-pop .18s ease both}
+.app .header-more-menu button,.app .header-more-menu a{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border:0;border-radius:8px;background:transparent;color:inherit;text-decoration:none;text-align:left;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+.app .header-more-menu button:hover,.app .header-more-menu a:hover{background:#f1f5fb;color:#245ec7}
+.app .content{width:min(1120px,calc(100% - 64px));margin:32px auto 48px;animation:workspace-enter .42s cubic-bezier(.2,.75,.25,1) both}
+.app .student-home{display:grid;gap:30px}
+.app .student-welcome{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:248px;overflow:hidden;padding:34px 42px;border:1px solid #dce7fa;border-radius:22px;background:linear-gradient(115deg,#f4f7ff 0%,#edf3ff 57%,#e6efff 100%);box-shadow:0 12px 35px rgba(37,99,235,.06)}
+.app .student-welcome-copy{position:relative;z-index:1;max-width:610px}
+.app .student-welcome-copy h2{margin:12px 0 10px;color:#172b4d;font:800 clamp(27px,3.5vw,38px)/1.15 Manrope,sans-serif;letter-spacing:-1.25px}
+.app .student-welcome-copy p{max-width:530px;margin:0;color:#64748b;font-size:13px;line-height:1.75}
+.app .student-welcome-actions{display:flex;align-items:center;gap:12px;margin-top:22px}
+.app .student-welcome-actions .primary-button{min-height:45px;padding:0 17px}
+.app .welcome-secondary-action{min-height:43px;padding:0 15px;border:1px solid #d5e0f2;border-radius:10px;background:rgba(255,255,255,.72);color:#315b9e;font-size:12px;font-weight:700;transition:background .2s ease,transform .2s ease}
+.app .welcome-secondary-action:hover{background:#fff;transform:translateY(-2px)}
+.app .student-welcome-art{position:relative;display:grid;place-items:center;width:220px;height:190px;flex:0 0 220px;margin-right:18px}
+.app .welcome-art-ring{position:absolute;border:1px solid #c2d5f5;border-radius:50%;animation:ring-breathe 5s ease-in-out infinite}
+.app .ring-one{width:178px;height:178px}
+.app .ring-two{width:132px;height:132px;border-style:dashed;animation-delay:-2.5s}
+.app .welcome-art-core{display:grid;place-items:center;width:82px;height:82px;border-radius:25px;background:#fff;color:#2563eb;box-shadow:0 15px 35px rgba(37,99,235,.17);transform:rotate(-7deg);animation:book-float 4s ease-in-out infinite}
+.app .welcome-art-spark{position:absolute;color:#3978df;font-size:26px;animation:spark-float 3.2s ease-in-out infinite}
+.app .spark-one{top:13px;right:24px}
+.app .spark-two{bottom:14px;left:23px;animation-delay:-1.6s}
+.app .home-section-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:14px}
+.app .home-section-heading h3{margin:5px 0 0;color:var(--text,#182230);font:800 19px Manrope,sans-serif;letter-spacing:-.45px}
+.app .home-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.app .home-stat-card{display:grid;grid-template-columns:42px 1fr;align-items:center;column-gap:12px;row-gap:2px;min-height:105px;padding:17px 19px;background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 12px rgba(16,24,40,.025);transition:transform .24s ease,box-shadow .24s ease}
+.app .home-stat-card:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(16,24,40,.07)}
+.app .home-stat-icon,.app .home-action-icon{grid-row:span 3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px}
+.app .home-stat-icon.blue,.app .home-action-icon.blue{background:#eaf1ff;color:#2563eb}
+.app .home-stat-icon.violet,.app .home-action-icon.violet{background:#f0edff;color:#7657c8}
+.app .home-stat-icon.amber,.app .home-action-icon.amber{background:#fff3e5;color:#b76a1d}
+.app .home-stat-card>strong{font:800 22px Manrope,sans-serif;color:#1d2939;line-height:1.1}
+.app .home-stat-card>span:not(.home-stat-icon){font-size:11px;font-weight:700;color:#475467}
+.app .home-stat-card small{font-size:10px;color:#98a2b3}
+.app .home-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.app .home-action-card{display:flex;align-items:center;gap:12px;min-width:0;min-height:88px;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:inherit;text-align:left;transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.app .home-action-card:hover{transform:translateY(-4px);border-color:#c8d8f5;box-shadow:0 12px 25px rgba(27,60,110,.07)}
+.app .home-action-copy{display:grid;gap:5px;flex:1;min-width:0}
+.app .home-action-copy strong{font-size:12px}
+.app .home-action-copy small{font-size:10px;line-height:1.4;color:var(--muted)}
+.app .home-action-card>svg{flex:0 0 auto;color:#98a2b3}
+.app.dark .student-welcome{background:linear-gradient(115deg,#1b2b43,#203653);border-color:#344a69}
+.app.dark .student-welcome-copy h2,.app.dark .home-stat-card>strong{color:#eef4ff}
+.app.dark .student-welcome-copy p,.app.dark .home-stat-card>span:not(.home-stat-icon){color:#c2cee0}
+.app.dark .welcome-secondary-action{background:#263b5c;border-color:#3a5278;color:#c9dcff}
+.app.dark .home-stat-card,.app.dark .home-action-card{background:var(--surface)}
+.app.dark .nav-more>summary:hover,.app.dark .nav-more[open]>summary,.app.dark .header-more>summary:hover,.app.dark .header-more[open]>summary,.app.dark .header-more-menu button:hover,.app.dark .header-more-menu a:hover{background:#263b5c;color:#c9dcff}
+@keyframes workspace-enter{from{opacity:0;transform:translateY(16px) scale(.992);filter:blur(2px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes menu-pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ring-breathe{0%,100%{transform:scale(.96);opacity:.65}50%{transform:scale(1.04);opacity:1}}
+@keyframes book-float{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-7px) rotate(-3deg)}}
+@keyframes spark-float{0%,100%{transform:translateY(0) rotate(0);opacity:.65}50%{transform:translateY(-8px) rotate(12deg);opacity:1}}
+.app .student-home .home-stat-card{animation:card-rise .55s cubic-bezier(.2,.75,.25,1) both}
+.app .student-home .home-stat-card:nth-child(2){animation-delay:.08s}
+.app .student-home .home-stat-card:nth-child(3){animation-delay:.16s}
+.app .student-home .home-action-card{animation:card-rise .55s cubic-bezier(.2,.75,.25,1) both}
+.app .student-home .home-action-card:nth-child(2){animation-delay:.08s}
+.app .student-home .home-action-card:nth-child(3){animation-delay:.16s}
+@keyframes card-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){.app .sidebar{width:226px}.app .content{width:calc(100% - 42px)}.app .student-welcome{padding:30px}.app .student-welcome-art{margin-right:0}.app .home-action-grid{grid-template-columns:1fr 1fr}.app .home-action-card:last-child{grid-column:1/-1}}
+@media(max-width:620px){
+  .app .sidebar{width:min(286px,86vw);left:-300px}
+  .app .content{width:calc(100% - 30px);margin:18px auto 104px}
+  .app .top-actions{gap:6px}
+  .app .header-more>summary{width:40px;padding:0;font-size:0}
+  .app .header-more>summary svg{width:21px;height:21px}
+  .app .sign-in{min-height:39px;padding:8px 10px;font-size:10px}
+  .app .student-home{gap:24px}
+  .app .student-welcome{min-height:0;padding:25px 22px 20px;border-radius:18px}
+  .app .student-welcome-copy h2{font-size:29px}
+  .app .student-welcome-copy p{font-size:12px}
+  .app .student-welcome-art{position:absolute;right:-55px;bottom:-65px;width:160px;height:160px;opacity:.2;pointer-events:none}
+  .app .student-welcome-actions{position:relative;z-index:1;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .app .student-welcome-actions .primary-button,.app .welcome-secondary-action{min-height:42px;padding:0 12px;font-size:11px}
+  .app .home-section-heading h3{font-size:17px}
+  .app .home-stat-grid{grid-template-columns:1fr;gap:9px}
+  .app .home-stat-card{min-height:76px;padding:12px 14px;grid-template-columns:38px 1fr}
+  .app .home-stat-icon{width:36px;height:36px}
+  .app .home-action-grid{grid-template-columns:1fr;gap:9px}
+  .app .home-action-card,.app .home-action-card:last-child{grid-column:auto;min-height:72px;padding:12px}
+  .app .home-action-icon{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app .content,.app .student-home .home-stat-card,.app .student-home .home-action-card,.app .welcome-art-ring,.app .welcome-art-core,.app .welcome-art-spark{animation:none!important}
+}
