@@ -179,6 +179,7 @@ export default function App() {
   const isAppExperience = Capacitor.isNativePlatform() || (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches);
   const [page, setPage] = useState<Page>("home");
   const [homeBannerIndex, setHomeBannerIndex] = useState(0);
+  const [authBannerIndex, setAuthBannerIndex] = useState(0);
   const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
   const [grade, setGrade] = useState("Grade 6");
   const [search, setSearch] = useState("");
@@ -308,6 +309,11 @@ export default function App() {
     const timer = window.setInterval(() => setHomeBannerIndex(index => (index + 1) % 3), 6500);
     return () => window.clearInterval(timer);
   }, [page]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setAuthBannerIndex(index => (index + 1) % 4), 6200);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -735,31 +741,56 @@ export default function App() {
         <img src="/darasani-mark.svg" alt="" />
         <div><strong>Darasani CBC</strong><span>Your Learning Companion</span></div>
       </header>
-      <main className="auth-gate-card">
-        <span className="eyebrow">ACCOUNT REQUIRED</span>
-        <h1>{authMode === "signup" ? `${authAccountType === "student" ? "Student" : authAccountType === "parent" ? "Parent" : "Teacher"} registration` : authAccountType === "teacher" ? "Teacher sign in" : authAccountType === "parent" ? "Parent sign in" : "Welcome back"}</h1>
-        <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
-        <div className="auth-gate-switch" role="group" aria-label="Account type">
-          <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
-          <button type="button" className={authAccountType === "parent" ? "active" : ""} onClick={() => { setAuthAccountType("parent"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Parent</button>
-          <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
-        </div>
-        <form onSubmit={handleAuthSubmit}>
-          {authMode === "signup" && <>
-            <label>Full name<input value={authFullName} onChange={e => setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name" /></label>
-          </>}
-          {authMode === "signup" && authAccountType === "student" && <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>}
-          <label>{authAccountType === "student" ? "Student username" : authAccountType === "parent" ? "Parent email" : "Teacher email"}
-            <input type={authAccountType === "student" ? "text" : "email"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "student" ? "username" : "email"} placeholder={authAccountType === "student" ? "Enter your username" : "Enter your email address"} minLength={authAccountType === "student" ? 3 : undefined} maxLength={authAccountType === "student" ? 30 : undefined} />
-          </label>
-          <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /></label>
-          {authError && <p className="auth-error" role="alert">{authError}</p>}
-          {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
-          <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
-        </form>
-        <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : authAccountType === "parent" ? "New parent?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
-        <p className="auth-gate-note">Darasani CBC keeps learner accounts and progress private.</p>
-      </main>
+      <div className="auth-gate-layout">
+        <section className={`auth-showcase auth-showcase-${authBannerIndex + 1}`} aria-label="Discover Darasani CBC">
+          <div className="auth-showcase-topline"><span>🌟 LEARNING CAN BE AN ADVENTURE</span><span className="auth-showcase-live"><i/> FOR GRADES 6–9</span></div>
+          <div className="auth-showcase-copy">
+            <span className="auth-showcase-kicker">{["LEARN SOMETHING NEW","PRACTISE WITH CONFIDENCE","YOUR AI STUDY BUDDY","A TEAM FOR EVERY LEARNER"][authBannerIndex]}</span>
+            <h2>{["A brighter way to learn, every day.","Turn practice into progress.","Curious minds ask big questions.","Students, parents and teachers — together."][authBannerIndex]}</h2>
+            <p>{[
+              "Explore CBC learning areas with clear notes, worked examples, diagrams and helpful resources made for Grades 6 to 9.",
+              "Build confidence with practice questions and quizzes, then follow your learning progress as you improve.",
+              "Get friendly explanations, ask questions and explore tricky topics with the Darasani AI Tutor.",
+              "Students get a focused learning space. Parents can follow progress, while teachers support learning and assessment."
+            ][authBannerIndex]}</p>
+            <div className="auth-showcase-tags">
+              {(authBannerIndex===0?["📚 CBC lessons","🧩 Visual examples","🎯 Grades 6–9"]:authBannerIndex===1?["✍️ Practice questions","🏆 Quizzes","📈 Progress tracking"]:authBannerIndex===2?["🤖 AI Tutor","💡 Clear explanations","🚀 Learn at your pace"]:["👩‍🎓 Student space","👨‍👩‍👧 Parent access","🧑‍🏫 Teacher tools"]).map(tag=><span key={tag}>{tag}</span>)}
+            </div>
+          </div>
+          <div className="auth-showcase-mascot" aria-hidden="true">
+            <span className="auth-mascot-orbit auth-mascot-orbit-one"/>
+            <span className="auth-mascot-orbit auth-mascot-orbit-two"/>
+            <span className="auth-mascot-main">{["🦉","🦁","🤖","🦊"][authBannerIndex]}</span>
+            <span className="auth-mascot-sticker auth-mascot-sticker-one">{["📚","⭐","💡","🎓"][authBannerIndex]}</span>
+            <span className="auth-mascot-sticker auth-mascot-sticker-two">{["✨","🎯","🚀","💚"][authBannerIndex]}</span>
+            <span className="auth-mascot-spark spark-left">✦</span><span className="auth-mascot-spark spark-right">✧</span>
+          </div>
+          <div className="auth-showcase-bottom"><div className="auth-showcase-dots" aria-label="Choose an information banner">{[0,1,2,3].map(index=><button key={index} type="button" className={authBannerIndex===index?"active":""} onClick={()=>setAuthBannerIndex(index)} aria-label={`Show information banner ${index+1}`} aria-pressed={authBannerIndex===index}/>)}</div><span>{authBannerIndex+1} / 4</span><span className="auth-showcase-hint">A little progress every day adds up.</span></div>
+        </section>
+        <main className="auth-gate-card">
+          <span className="eyebrow">{authMode === "signup" ? "JOIN THE LEARNING ADVENTURE" : "WELCOME TO DARASANI"}</span>
+          <h1>{authMode === "signup" ? `${authAccountType === "student" ? "Student" : authAccountType === "parent" ? "Parent" : "Teacher"} registration` : authAccountType === "teacher" ? "Teacher sign in" : authAccountType === "parent" ? "Parent sign in" : "Welcome back"}</h1>
+          <p>Sign in or create an account to access CBC lessons, worked examples, diagrams, practice questions and learning tools.</p>
+          <div className="auth-gate-switch" role="group" aria-label="Account type">
+            <button type="button" className={authAccountType === "student" ? "active" : ""} onClick={() => { setAuthAccountType("student"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Student</button>
+            <button type="button" className={authAccountType === "parent" ? "active" : ""} onClick={() => { setAuthAccountType("parent"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Parent</button>
+            <button type="button" className={authAccountType === "teacher" ? "active" : ""} onClick={() => { setAuthAccountType("teacher"); setAuthMode("signin"); setAuthError(null); setAuthMessage(null); }}>Teacher</button>
+          </div>
+          <form onSubmit={handleAuthSubmit}>
+            {authMode === "signup" && <label>Full name<input value={authFullName} onChange={e => setAuthFullName(e.target.value)} required autoComplete="name" placeholder="Your full name" /></label>}
+            {authMode === "signup" && authAccountType === "student" && <label>Grade<select value={authGrade} onChange={e => setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>}
+            <label>{authAccountType === "student" ? "Student username" : authAccountType === "parent" ? "Parent email" : "Teacher email"}
+              <input type={authAccountType === "student" ? "text" : "email"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "student" ? "username" : "email"} placeholder={authAccountType === "student" ? "Enter your username" : "Enter your email address"} minLength={authAccountType === "student" ? 3 : undefined} maxLength={authAccountType === "student" ? 30 : undefined} />
+            </label>
+            <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /></label>
+            {authError && <p className="auth-error" role="alert">{authError}</p>}
+            {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
+            <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
+          </form>
+          <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : authAccountType === "parent" ? "New parent?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
+          <p className="auth-gate-note">🔒 Learner accounts and progress stay private.</p>
+        </main>
+      </div>
       <footer className="auth-gate-footer">© {new Date().getFullYear()} Darasani CBC · Created by Lyryk Technologies</footer>
     </div>;
   }
