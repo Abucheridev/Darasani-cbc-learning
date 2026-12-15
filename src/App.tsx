@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, Download, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound
+  Languages, Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound, MoreHorizontal
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
@@ -178,18 +178,6 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 export default function App() {
   const isAppExperience = Capacitor.isNativePlatform() || (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches);
   const [page, setPage] = useState<Page>("home");
-  const [activeBanner, setActiveBanner] = useState(0);
-  const welcomeBanners = [
-    { eyebrow: "YOUR LEARNING JOURNEY", title: "Every learner can grow.", body: "Explore CBC learning areas, build confidence and take one step forward every day.", action: "Explore lessons", page: "learn" as Page, tone: "green" },
-    { eyebrow: "LEARN · PRACTISE · IMPROVE", title: "Turn practice into progress.", body: "Try questions, check your understanding and strengthen what you learn in class.", action: "Start practising", page: "practice" as Page, tone: "gold" },
-    { eyebrow: "YOUR LEARNING COMPANION", title: "Curiosity opens doors.", body: "Ask questions, discover new ideas and learn at a pace that works for you.", action: "Meet your AI tutor", page: "tutor" as Page, tone: "mint" }
-  ];
-  useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) return;
-    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % 3), 7200);
-    return () => window.clearInterval(timer);
-  }, []);
   const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
   const [grade, setGrade] = useState("Grade 6");
   const [search, setSearch] = useState("");
@@ -772,26 +760,62 @@ export default function App() {
   return <div className={dark ? "app dark" : "app"}>
     <aside className={menu ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><img src="/darasani-mark.svg" alt=""/></div><div><strong>Darasani CBC</strong><span>Your Learning Companion</span></div><button className="icon-button mobile-close" onClick={() => setMenu(false)} aria-label="Close menu"><X/></button></div>
-      <div className="nav-label">LEARNING SPACE</div>
-      <nav>{nav.map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><Sparkles size={18}/><strong>Small steps. Big growth.</strong><p>Keep learning a little every day.</p></div><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student account" : "Guest preview"}</span></div></div></div>
+      <div className="nav-label">YOUR WORKSPACE</div>
+      <nav className="primary-nav">{nav.slice(0,5).map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={19}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
+      <details className="nav-more" open={["community","updates","profile"].includes(page)}>
+        <summary><MoreHorizontal size={19}/><span>More</span><ChevronRight className="nav-more-chevron" size={15}/></summary>
+        <nav>{nav.slice(5).map(({id,label,icon:Icon}) => <button key={id} className={page===id?"nav-item active":"nav-item"} onClick={() => {setCommunityNotificationsRequest(0);setPage(id);setMenu(false)}}><Icon size={18}/><span>{label}</span>{page===id&&<i/>}</button>)}</nav>
+      </details>
+      <div className="sidebar-bottom"><div className="profile-row"><div className="avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div><div><strong>{profile?.full_name || user?.user_metadata?.full_name || "Welcome, learner"}</strong><span>{user ? "Grade " + (profile?.grade ?? authGrade) + " · Student" : "Guest preview"}</span></div></div></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI CBC LEARNING SPACE</span><h1>{title}</h1></div></div>
-        <div className="top-actions"><button className="top-action-button share-action-button" onClick={()=>void handleShareApp()} title="Share Darasani CBC with others" aria-label="Share Darasani CBC"><Share2 size={17}/><span>Share</span></button>{!isAppExperience && <a className="download-button" href={APK_DOWNLOAD_URL} download aria-label="Download the Darasani CBC Android app"><Download size={16}/><span>Download app</span></a>}<button className="top-action-button" onClick={handleContentRefresh} disabled={contentRefreshing} title="Refresh published lessons, topics and questions" aria-label="Refresh learning content"><RefreshCw size={17} className={contentRefreshing ? "refresh-spinning" : ""}/><span>{contentRefreshing ? "Refreshing" : "Refresh"}</span></button>{updateCheckState === "available" && <button className="top-action-button update-action-button" onClick={() => void handleAppUpdate()} title={`Darasani CBC ${latestAppVersion} is available`} aria-label={`Update Darasani CBC to version ${latestAppVersion}`}><Download size={17}/><span>Update</span></button>}<label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label><button className="icon-button" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button className="icon-button notification" aria-label="Notifications" onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={19}/></button><button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button></div>
+      <header className="topbar"><div className="topbar-left"><button className="icon-button menu-toggle" onClick={() => setMenu(true)} aria-label="Open menu"><Menu/></button><div><span className="eyebrow">DARASANI CBC</span><h1>{title}</h1></div></div>
+        <div className="top-actions">
+          <label className="grade-select"><GraduationCap size={17}/><select value={grade} onChange={e=>setGrade(e.target.value)} aria-label="Select grade">{[6,7,8,9].map(g=><option key={g}>Grade {g}</option>)}</select></label>
+          <button className="icon-button theme-toggle" onClick={()=>setDark(!dark)} aria-label="Toggle theme">{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
+          <details className="header-more"><summary aria-label="More workspace actions"><MoreHorizontal size={20}/><span>More</span></summary><div className="header-more-menu">
+            <button onClick={handleContentRefresh} disabled={contentRefreshing}><RefreshCw size={16}/> {contentRefreshing ? "Refreshing…" : "Refresh learning content"}</button>
+            <button onClick={()=>void handleShareApp()}><Share2 size={16}/> Share Darasani CBC</button>
+            {!isAppExperience && <a href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}
+            {updateCheckState === "available" && <button onClick={() => void handleAppUpdate()}><Download size={16}/> Update app</button>}
+            <button onClick={()=>{setCommunityNotificationsRequest(value => value + 1);setPage("community");}}><Bell size={16}/> Notifications</button>
+          </div></details>
+          <button className="sign-in" onClick={()=>user ? void supabase?.auth.signOut() : (setAuthMode("signin"),setAuthError(null),setAuthMessage(null),setShowAuth(true))}>{user ? "Sign out" : "Sign in"} <ChevronRight size={16}/></button>
+        </div>
       </header>
-      <div className="content">
+      <div className="content" key={page}>
         {profile?.role === "student" && <StudentParentRequests />}
-        {page==="home"&&<><section className="welcome-panel"><div className="welcome-copy"><span className="pill"><Sparkles size={14}/> YOUR LEARNING JOURNEY</span><h2>Discover. Learn.<br/><em>Grow every day.</em></h2><p>Build your knowledge, practise what you've learned and become confident in every subject.</p><button className="primary-button" onClick={()=>setPage("learn")}>Explore learning areas <ChevronRight size={17}/></button>{!isAppExperience && <a className="download-button hero-download" href={APK_DOWNLOAD_URL} download><Download size={16}/> Download Android app</a>}</div><div className="welcome-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="book-illustration"><BookOpen size={76}/></div><span className="float-card card-one"><Target size={17}/> Keep improving</span><span className="float-card card-two"><Trophy size={17}/> Every step counts</span></div></section>
+        {page==="home"&&<section className="student-home">
+          <div className="student-welcome">
+            <div className="student-welcome-copy">
+              <span className="eyebrow">YOUR LEARNING SPACE · {grade.toUpperCase()}</span>
+              <h2>Welcome back{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h2>
+              <p>What would you like to work on today? Choose a subject, practise a skill or ask your AI tutor for help.</p>
+              <div className="student-welcome-actions">
+                <button className="primary-button" onClick={()=>setPage("learn")}>Continue learning <ChevronRight size={17}/></button>
+                <button className="welcome-secondary-action" onClick={()=>setPage("practice")}>Practise questions</button>
+              </div>
+            </div>
+            <div className="student-welcome-art" aria-hidden="true"><div className="welcome-art-ring ring-one"/><div className="welcome-art-ring ring-two"/><div className="welcome-art-core"><BookOpen size={42}/></div><span className="welcome-art-spark spark-one">✦</span><span className="welcome-art-spark spark-two">✧</span></div>
+          </div>
           {profile?.role === "student" && profile.student_code && <div className="student-code-banner"><div><span className="eyebrow">YOUR UNIQUE DARASANI STUDENT ID</span><strong>{profile.student_code}</strong><p>Share this code with your parent or guardian so they can request access to your learning reports.</p></div><button className="top-action-button" onClick={() => { void navigator.clipboard?.writeText(profile.student_code ?? ""); }}>Copy ID</button></div>}
-          <section className={`welcome-banner banner-${welcomeBanners[activeBanner].tone}`} aria-label="Darasani CBC highlights">
-            <div className="banner-copy"><span>{welcomeBanners[activeBanner].eyebrow}</span><h3>{welcomeBanners[activeBanner].title}</h3><p>{welcomeBanners[activeBanner].body}</p><button onClick={()=>setPage(welcomeBanners[activeBanner].page)}>{welcomeBanners[activeBanner].action} <ChevronRight size={16}/></button></div>
-            <div className="banner-mark"><img src="/darasani-mark.svg" alt="Darasani CBC logo"/></div>
-            <div className="banner-dots" role="group" aria-label="Choose a banner">{welcomeBanners.map((item,index)=><button key={item.tone} className={activeBanner===index?"active":""} onClick={()=>setActiveBanner(index)} aria-label={`Show banner ${index+1}`} aria-pressed={activeBanner===index}/>)}</div>
+          <section className="home-overview">
+            <div className="home-section-heading"><div><span className="eyebrow">A QUICK OVERVIEW</span><h3>Your learning at a glance</h3></div><button className="text-button" onClick={()=>setPage("progress")}>View progress <ChevronRight size={15}/></button></div>
+            <div className="home-stat-grid">
+              <article className="home-stat-card"><span className="home-stat-icon blue"><BookMarked size={19}/></span><strong>{filtered.length}</strong><span>Learning areas</span><small>Available for {grade}</small></article>
+              <article className="home-stat-card"><span className="home-stat-icon violet"><ClipboardCheck size={19}/></span><strong>{practiceQuestions.length}</strong><span>Practice questions</span><small>Across published topics</small></article>
+              <article className="home-stat-card"><span className="home-stat-icon amber"><Trophy size={19}/></span><strong>{progressRows.length}</strong><span>Sessions completed</span><small>Your saved activity</small></article>
+            </div>
           </section>
-          <div className="section-heading"><div><span className="eyebrow">GET STARTED</span><h2>Your learning space</h2></div><button className="text-button" onClick={()=>setPage("learn")}>View all <ChevronRight size={16}/></button></div>
-          <div className="quick-grid"><button className="quick-card" onClick={()=>setPage("learn")}><div className="quick-icon green"><BookMarked/></div><strong>Explore lessons</strong><span>Notes and examples for your grade</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("practice")}><div className="quick-icon orange"><ClipboardCheck/></div><strong>Test your knowledge</strong><span>Practise with subject assessments</span><ChevronRight className="quick-arrow"/></button><button className="quick-card" onClick={()=>setPage("tutor")}><div className="quick-icon purple"><Brain/></div><strong>Ask the AI tutor</strong><span>Get concepts explained simply</span><ChevronRight className="quick-arrow"/></button></div>
-          <div className="section-heading"><div><span className="eyebrow">BUILT FOR CBC</span><h2>Learn at your own pace</h2></div></div><div className="feature-strip"><div><CalendarDays/><strong>Learn every day</strong><span>Build a steady study habit</span></div><div><Target/><strong>Know your progress</strong><span>See where you're improving</span></div><div><Languages/><strong>English & Kiswahili</strong><span>Learn in your preferred language</span></div></div></>}
+          <section className="home-actions-section">
+            <div className="home-section-heading"><div><span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h3>Choose your next step</h3></div></div>
+            <div className="home-action-grid">
+              <button className="home-action-card" onClick={()=>setPage("learn")}><span className="home-action-icon blue"><GraduationCap size={21}/></span><span className="home-action-copy"><strong>Explore lessons</strong><small>Read notes and worked examples</small></span><ChevronRight size={18}/></button>
+              <button className="home-action-card" onClick={()=>setPage("practice")}><span className="home-action-icon amber"><Target size={21}/></span><span className="home-action-copy"><strong>Practise and revise</strong><small>Strengthen what you know</small></span><ChevronRight size={18}/></button>
+              <button className="home-action-card" onClick={()=>setPage("tutor")}><span className="home-action-icon violet"><Brain size={21}/></span><span className="home-action-copy"><strong>Ask the AI tutor</strong><small>Get a topic explained step by step</small></span><ChevronRight size={18}/></button>
+            </div>
+          </section>
+        </section>}
         {page==="learn"&&<>{selectedTopicId ? <>
           <div className="page-intro">
             <button className="text-button" onClick={() => setSelectedTopicId(null)}>← Back to topics</button>
