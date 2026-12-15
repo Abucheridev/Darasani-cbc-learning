@@ -1023,7 +1023,7 @@ export default function App() {
               </div>
               <div className="tutor-chat" aria-live="polite">
                 {tutorMessages.length===0&&<div className="tutor-welcome"><div className="empty-icon"><Sparkles size={26}/></div><strong>Choose how you want to learn</strong><p>Select practice questions, a topic summary, more detailed notes, or ask the tutor a question. Everything will be based on your selected topic.</p></div>}
-                {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message assistant"}><span>{item.role==="user"?"You":"Darasani CBC AI tutor"}</span><p>{item.content}</p></article>)}
+                {tutorMessages.map((item,index)=><article key={index} className={item.role==="user"?"tutor-message learner":"tutor-message assistant"}><span>{item.role==="user"?"You":"Darasani CBC AI tutor"}</span><div className="tutor-message-content">{renderLessonContent(item.content)}</div></article>)}
                 {tutorBusy&&<div className="tutor-thinking"><span className="tutor-spinner"/> Darasani CBC is preparing an explanation…</div>}
                 {tutorError&&<p className="tutor-error" role="alert">{tutorError}</p>}
               </div>
