@@ -959,3 +959,13 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 @media(prefers-reduced-motion:reduce){
  .auth-showcase,.auth-gate-card,.auth-mascot-orbit,.auth-mascot-main,.auth-mascot-sticker,.auth-mascot-spark{animation:none!important}
 }
+
+
+/* AI tutor answers: render formatted lesson blocks as readable teaching prose */
+.tutor-message-content{display:flex;flex-direction:column;gap:9px;min-width:0}
+.tutor-message-content .lesson-section-heading{margin:8px 0 0;font-size:15px;line-height:1.35;font-weight:800;color:var(--text-primary,#173b2c)}
+.tutor-message-content .lesson-subheading{margin:5px 0 0;font-size:13px;line-height:1.4;font-weight:750;color:var(--text-primary,#234b3a)}
+.tutor-message-content .lesson-paragraph{margin:0;line-height:1.7;white-space:normal;overflow-wrap:anywhere}
+.tutor-message-content .lesson-list-items{margin:0;padding-left:21px;line-height:1.65}
+.tutor-message-content .lesson-list-items li{padding-left:3px;margin:3px 0}
+.tutor-message-content strong{font-weight:800}
