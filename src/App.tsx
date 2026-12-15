@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, Download, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone
+  Languages, Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
@@ -13,7 +13,7 @@ import ParentDashboard from "./ParentDashboard";
 import StudentParentRequests from "./StudentParentRequests";
 import CommunityWorkspace from "./CommunityWorkspace";
 
-type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "updates";
+type Page = "home" | "learn" | "practice" | "tutor" | "progress" | "community" | "updates" | "profile";
 type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type UpdateCheckState = "checking" | "current" | "available" | "error";
 type ApkUpdaterPlugin = { downloadAndInstall(options: { url: string }): Promise<{ downloadId: number }> };
@@ -164,13 +164,14 @@ async function fetchLatestAppVersion() {
 }
 
 const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
-  { id: "home", label: "Overview", icon: BookOpen },
-  { id: "learn", label: "Learning areas", icon: GraduationCap },
+  { id: "home", label: "Home", icon: BookOpen },
+  { id: "learn", label: "My Learning", icon: GraduationCap },
   { id: "practice", label: "Practice & quizzes", icon: ClipboardCheck },
-  { id: "tutor", label: "AI learning tutor", icon: Brain },
-  { id: "progress", label: "My progress", icon: Trophy },
+  { id: "tutor", label: "AI Tutor", icon: Brain },
+  { id: "progress", label: "My Progress", icon: Trophy },
   { id: "community", label: "Community", icon: Users },
   { id: "updates", label: "App updates", icon: Smartphone },
+  { id: "profile", label: "My Profile", icon: UserRound },
 ];
 
 
@@ -184,7 +185,9 @@ export default function App() {
     { eyebrow: "YOUR LEARNING COMPANION", title: "Curiosity opens doors.", body: "Ask questions, discover new ideas and learn at a pace that works for you.", action: "Meet your AI tutor", page: "tutor" as Page, tone: "mint" }
   ];
   useEffect(() => {
-    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % 3), 6500);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) return;
+    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % 3), 7200);
     return () => window.clearInterval(timer);
   }, []);
   const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
@@ -957,8 +960,23 @@ export default function App() {
             <p className="updates-note">App updates add new features and improvements. Your learning content can be refreshed separately using the Refresh button at the top of the screen. On Android, Darasani downloads the APK and opens the system installer. Confirm installation there; if prompted, allow Darasani to install unknown apps.</p>
           </article>
           <article className="updates-card updates-share-card"><div><h3>Tell others about Darasani CBC</h3><p>Share Darasani CBC with classmates, teachers, parents and friends.</p></div><button className="top-action-button" onClick={()=>void handleShareApp()}><Share2 size={17}/> Share Darasani CBC</button></article>
+        </section> : page === "profile" ? <section className="profile-workspace">
+          <div className="page-intro"><span className="eyebrow">ACCOUNT & PREFERENCES</span><h2>My profile</h2><p>Review your learner details and manage your Darasani CBC account.</p></div>
+          <article className="profile-summary-card">
+            <div className="profile-large-avatar">{(profile?.full_name || user?.user_metadata?.full_name || "S").slice(0,1).toUpperCase()}</div>
+            <div className="profile-summary-copy"><span className="eyebrow">STUDENT ACCOUNT</span><h3>{profile?.full_name || user?.user_metadata?.full_name || "Darasani learner"}</h3><p>{profile?.username ? `@${profile.username}` : user?.email || "Your learner account"}</p></div>
+          </article>
+          <div className="profile-details-grid">
+            <article><span>Full name</span><strong>{profile?.full_name || user?.user_metadata?.full_name || "Not provided"}</strong></article>
+            <article><span>Username</span><strong>{profile?.username || "Not available"}</strong></article>
+            <article><span>Learning grade</span><strong>Grade {profile?.grade ?? grade.match(/\d+/)?.[0] ?? "6"}</strong></article>
+            <article><span>Account type</span><strong>Student</strong></article>
+            {profile?.student_code && <article><span>Student ID</span><strong>{profile.student_code}</strong></article>}
+          </div>
+          <article className="profile-security-card"><div><strong>Account access</strong><p>Your learning activity and saved results are linked to this account.</p></div><button className="top-action-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={16}/> Sign out</button></article>
         </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
       </div>
+      <nav className="mobile-bottom-nav" aria-label="Primary navigation">{nav.filter(item => ["home","learn","practice","tutor","progress"].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page===id?"active":""} onClick={()=>{setPage(id);setMenu(false);}} aria-current={page===id?"page":undefined}><Icon size={19}/><span>{id==="practice"?"Practice":id==="progress"?"Progress":id==="learn"?"Learn":label}</span></button>)}</nav>
       <footer><span>© {new Date().getFullYear()} Darasani CBC</span><span>Created by Lyryk Technologies</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
     </main>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
     {showAuth && <div className="auth-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowAuth(false);}}>
