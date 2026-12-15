@@ -18,6 +18,8 @@ type BackendStatus = "checking" | "connected" | "error" | "not-configured";
 type UpdateCheckState = "checking" | "current" | "available" | "error";
 type ApkUpdaterPlugin = { downloadAndInstall(options: { url: string }): Promise<{ downloadId: number }> };
 const ApkUpdater = registerPlugin<ApkUpdaterPlugin>("ApkUpdater");
+type NativeSharePlugin = { share(options: { title: string; text: string; url: string }): Promise<void> };
+const NativeShare = registerPlugin<NativeSharePlugin>("NativeShare");
 type StudentProfile = { id: string; full_name: string; username: string | null; role: string; grade: number | null; student_code: string | null };
 type PracticeProgress = { id: string; grade: number; mode: "practice" | "quiz"; score: number; total_questions: number; completed_at: string; learning_areas: { name: string } | null };
 type PracticeQuestion = {
@@ -278,9 +280,15 @@ export default function App() {
       url: "https://darasani-cbc-learning.vercel.app"
     };
     try {
-      if (navigator.share) {
+      if (Capacitor.isNativePlatform()) {
+        await NativeShare.share(shareData);
+        return;
+      }
+      if (typeof navigator.share === "function") {
         await navigator.share(shareData);
-      } else if (navigator.clipboard?.writeText) {
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareData.url);
         window.alert("Darasani CBC link copied. You can now share it with others.");
       } else {
@@ -288,7 +296,7 @@ export default function App() {
       }
     } catch (error) {
       if (error instanceof Error && error.name !== "AbortError") {
-        window.prompt("Copy this Darasani CBC link to share:", shareData.url);
+        window.alert("Darasani could not open the sharing menu. Please try again.");
       }
     }
   };
