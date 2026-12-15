@@ -178,6 +178,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 export default function App() {
   const isAppExperience = Capacitor.isNativePlatform() || (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches);
   const [page, setPage] = useState<Page>("home");
+  const [homeBannerIndex, setHomeBannerIndex] = useState(0);
   const [communityNotificationsRequest, setCommunityNotificationsRequest] = useState(0);
   const [grade, setGrade] = useState("Grade 6");
   const [search, setSearch] = useState("");
@@ -301,6 +302,12 @@ export default function App() {
   useEffect(() => {
     void checkForUpdates();
   }, [checkForUpdates]);
+
+  useEffect(() => {
+    if (page !== "home") return;
+    const timer = window.setInterval(() => setHomeBannerIndex(index => (index + 1) % 3), 6500);
+    return () => window.clearInterval(timer);
+  }, [page]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -786,6 +793,27 @@ export default function App() {
       <div className="content" key={page}>
         {profile?.role === "student" && <StudentParentRequests />}
         {page==="home"&&<section className="student-home">
+          <div className={`student-hero-banner student-hero-banner-${homeBannerIndex + 1}`} aria-roledescription="carousel" aria-label="Learning highlights">
+            <div className="student-banner-copy">
+              <span className="student-banner-kicker">{["LET'S EXPLORE","A LITTLE PRACTICE GOES A LONG WAY","YOUR AI LEARNING BUDDY"][homeBannerIndex]}</span>
+              <h2>{["Every subject is a new adventure!","Ready, set, solve!","Big questions? Let's figure them out."][homeBannerIndex]}</h2>
+              <p>{["Discover exciting topics, build new skills and enjoy learning something new every day.","Try a few questions, celebrate what you know and grow more confident with every attempt.","Ask for a clear explanation, explore a topic and learn one step at a time."][homeBannerIndex]}</p>
+              <button className="student-banner-cta" onClick={() => setPage((["learn","practice","tutor"] as Page[])[homeBannerIndex])}>
+                {["Explore learning areas","Start practising","Meet your AI tutor"][homeBannerIndex]} <ChevronRight size={17}/>
+              </button>
+              <div className="student-banner-controls" aria-label="Choose a learning banner">
+                {[0,1,2].map(index => <button key={index} type="button" className={homeBannerIndex===index?"active":""} onClick={() => setHomeBannerIndex(index)} aria-label={`Show banner ${index+1}`} aria-pressed={homeBannerIndex===index}/>)}
+                <span>{homeBannerIndex+1} / 3</span>
+              </div>
+            </div>
+            <div className="student-banner-art" aria-hidden="true">
+              <span className="banner-orbit orbit-a"/><span className="banner-orbit orbit-b"/>
+              <span className="banner-cartoon-main">{["🦉","🦁","🤖"][homeBannerIndex]}</span>
+              <span className="banner-cartoon-sticker sticker-a">{["📚","⭐","💡"][homeBannerIndex]}</span>
+              <span className="banner-cartoon-sticker sticker-b">{["✏️","🧩","🚀"][homeBannerIndex]}</span>
+              <span className="banner-confetti confetti-a">✦</span><span className="banner-confetti confetti-b">✧</span>
+            </div>
+          </div>
           <div className="student-welcome">
             <div className="student-welcome-copy">
               <span className="eyebrow">YOUR LEARNING SPACE · {grade.toUpperCase()}</span>
@@ -796,7 +824,6 @@ export default function App() {
                 <button className="welcome-secondary-action" onClick={()=>setPage("practice")}>Practise questions</button>
               </div>
             </div>
-            <div className="student-welcome-art" aria-hidden="true"><div className="welcome-art-ring ring-one"/><div className="welcome-art-ring ring-two"/><div className="welcome-art-core"><BookOpen size={42}/></div><span className="welcome-art-spark spark-one">✦</span><span className="welcome-art-spark spark-two">✧</span></div>
           </div>
           {profile?.role === "student" && profile.student_code && <div className="student-code-banner"><div><span className="eyebrow">YOUR UNIQUE DARASANI STUDENT ID</span><strong>{profile.student_code}</strong><p>Share this code with your parent or guardian so they can request access to your learning reports.</p></div><button className="top-action-button" onClick={() => { void navigator.clipboard?.writeText(profile.student_code ?? ""); }}>Copy ID</button></div>}
           <section className="home-overview">

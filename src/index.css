@@ -807,3 +807,86 @@ footer span:nth-child(2){font-weight:700;color:#6d8172}.dark .welcome-banner{box
 @media(prefers-reduced-motion:reduce){
   .app .content,.app .student-home .home-stat-card,.app .student-home .home-action-card,.app .welcome-art-ring,.app .welcome-art-core,.app .welcome-art-spark{animation:none!important}
 }
+
+/* Student home: colourful learning carousel, playful characters and lively cards */
+.app .student-home{gap:25px}
+.app .student-hero-banner{--banner-ink:#26345b;--banner-muted:#52658a;position:relative;display:flex;align-items:center;justify-content:space-between;min-height:280px;overflow:hidden;padding:30px clamp(24px,4vw,48px);border:1px solid transparent;border-radius:25px;background:#fff;isolation:isolate;box-shadow:0 14px 34px rgba(54,75,145,.10);animation:student-banner-in .45s cubic-bezier(.2,.75,.25,1) both;transition:background .35s ease}
+.app .student-hero-banner-1{background:linear-gradient(112deg,#fff0c9 0%,#ffe4bd 48%,#ffd6dc 100%);border-color:#f8d9b5}
+.app .student-hero-banner-2{background:linear-gradient(112deg,#d9f8ef 0%,#c8f2e9 48%,#d9eaff 100%);border-color:#c7ebdf}
+.app .student-hero-banner-3{background:linear-gradient(112deg,#e8ddff 0%,#e3e0ff 48%,#d8eaff 100%);border-color:#d9d3fa}
+.app .student-banner-copy{position:relative;z-index:2;max-width:610px}
+.app .student-banner-kicker{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.65);color:#5d5680;font-size:9px;font-weight:900;letter-spacing:1.2px}
+.app .student-banner-copy h2{max-width:570px;margin:15px 0 10px;color:var(--banner-ink);font:900 clamp(27px,3.4vw,39px)/1.1 Manrope,sans-serif;letter-spacing:-1.25px}
+.app .student-banner-copy p{max-width:520px;margin:0;color:var(--banner-muted);font-size:13px;line-height:1.7}
+.app .student-banner-cta{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-top:19px;padding:0 16px;border:0;border-radius:12px;background:#263b73;color:#fff;font-size:12px;font-weight:800;box-shadow:0 6px 15px rgba(38,59,115,.18);transition:transform .2s ease,box-shadow .2s ease}
+.app .student-banner-cta:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(38,59,115,.22)}
+.app .student-banner-controls{display:flex;align-items:center;gap:7px;margin-top:18px}
+.app .student-banner-controls button{width:8px;height:8px;padding:0;border:0;border-radius:99px;background:rgba(47,61,100,.28);transition:width .2s ease,background .2s ease}
+.app .student-banner-controls button.active{width:24px;background:#354c8b}
+.app .student-banner-controls span{margin-left:5px;color:#64708d;font-size:10px;font-weight:800}
+.app .student-banner-art{position:relative;display:grid;place-items:center;width:260px;height:230px;flex:0 0 260px;margin:0 18px 0 22px}
+.app .banner-orbit{position:absolute;border:2px dashed rgba(255,255,255,.85);border-radius:50%;animation:banner-orbit 14s linear infinite}
+.app .orbit-a{width:205px;height:205px}
+.app .orbit-b{width:155px;height:155px;animation-direction:reverse;animation-duration:11s}
+.app .banner-cartoon-main{position:relative;z-index:1;display:grid;place-items:center;width:142px;height:142px;border:7px solid rgba(255,255,255,.7);border-radius:44% 56% 50% 50%;background:rgba(255,255,255,.72);font-size:86px;filter:drop-shadow(0 13px 9px rgba(60,62,100,.13));animation:cartoon-bob 3.4s ease-in-out infinite}
+.app .banner-cartoon-sticker{position:absolute;z-index:2;display:grid;place-items:center;width:54px;height:54px;border:4px solid rgba(255,255,255,.8);border-radius:18px;background:#fff;font-size:27px;box-shadow:0 7px 16px rgba(49,63,112,.12);animation:sticker-bob 3s ease-in-out infinite}
+.app .sticker-a{top:15px;right:18px;transform:rotate(11deg)}
+.app .sticker-b{bottom:16px;left:13px;transform:rotate(-10deg);animation-delay:-1.5s}
+.app .banner-confetti{position:absolute;color:#fff;font-size:30px;animation:confetti-pop 2.8s ease-in-out infinite}
+.app .confetti-a{top:26px;left:23px}
+.app .confetti-b{right:8px;bottom:28px;animation-delay:-1.4s}
+.app .student-welcome{min-height:0;padding:20px 24px;border-radius:17px;background:#fff;border-color:#e6e9f2;box-shadow:0 5px 16px rgba(37,58,100,.035)}
+.app .student-welcome-copy h2{font-size:22px;letter-spacing:-.6px}
+.app .student-welcome-copy p{font-size:12px}
+.app .student-welcome-actions{margin-top:13px}
+.app .student-welcome-art{width:110px;height:100px;flex-basis:110px;opacity:.8}
+.app .student-welcome-art .ring-one{width:90px;height:90px}
+.app .student-welcome-art .ring-two{width:68px;height:68px}
+.app .student-welcome-art .welcome-art-core{width:52px;height:52px;border-radius:17px}
+.app .student-welcome-art .welcome-art-core svg{width:28px;height:28px}
+.app .home-stat-card{position:relative;overflow:hidden}
+.app .home-stat-card::after{position:absolute;content:"";width:78px;height:78px;right:-29px;top:-30px;border-radius:50%;background:currentColor;opacity:.045}
+.app .home-stat-icon.blue,.app .home-action-icon.blue{background:#e1edff;color:#2865d7}
+.app .home-stat-icon.violet,.app .home-action-icon.violet{background:#eee5ff;color:#8055d5}
+.app .home-stat-icon.amber,.app .home-action-icon.amber{background:#fff0d7;color:#c47a16}
+.app .home-stat-card:nth-child(1){border-bottom:3px solid #70a4ff}
+.app .home-stat-card:nth-child(2){border-bottom:3px solid #b49af5}
+.app .home-stat-card:nth-child(3){border-bottom:3px solid #ffc66d}
+.app .home-action-card:nth-child(1){background:linear-gradient(120deg,#f2f7ff,#fff)}
+.app .home-action-card:nth-child(2){background:linear-gradient(120deg,#fff8eb,#fff)}
+.app .home-action-card:nth-child(3){background:linear-gradient(120deg,#f7f2ff,#fff)}
+.app.dark .student-hero-banner-1{background:linear-gradient(112deg,#59452d,#62414d);border-color:#70563e}
+.app.dark .student-hero-banner-2{background:linear-gradient(112deg,#234d46,#29445d);border-color:#315f57}
+.app.dark .student-hero-banner-3{background:linear-gradient(112deg,#44365f,#304968);border-color:#55477a}
+.app.dark .student-banner-copy h2,.app.dark .student-banner-copy p{color:#fff}
+.app.dark .student-banner-kicker{background:rgba(255,255,255,.16);color:#f2efff}
+.app.dark .student-banner-controls span{color:#e2e8f7}
+.app.dark .student-banner-controls button{background:rgba(255,255,255,.35)}
+.app.dark .student-banner-controls button.active{background:#fff}
+.app.dark .student-welcome{background:var(--surface);border-color:var(--line)}
+.app.dark .home-action-card:nth-child(1),.app.dark .home-action-card:nth-child(2),.app.dark .home-action-card:nth-child(3){background:var(--surface)}
+@keyframes student-banner-in{from{opacity:.55;transform:translateY(8px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes banner-orbit{to{transform:rotate(360deg)}}
+@keyframes cartoon-bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes sticker-bob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes confetti-pop{0%,100%{transform:scale(.8) rotate(-8deg);opacity:.65}50%{transform:scale(1.15) rotate(10deg);opacity:1}}
+@media(max-width:850px){.app .student-banner-art{width:210px;height:200px;flex-basis:210px;margin-right:0}.app .banner-cartoon-main{width:120px;height:120px;font-size:72px}.app .orbit-a{width:180px;height:180px}.app .orbit-b{width:138px;height:138px}}
+@media(max-width:620px){
+  .app .student-home{gap:20px}
+  .app .student-hero-banner{min-height:0;padding:23px 20px 19px;border-radius:20px}
+  .app .student-banner-copy{max-width:none}
+  .app .student-banner-copy h2{max-width:310px;font-size:27px}
+  .app .student-banner-copy p{max-width:290px;font-size:11px}
+  .app .student-banner-art{position:absolute;right:-76px;bottom:-58px;width:180px;height:180px;margin:0;opacity:.35;pointer-events:none}
+  .app .banner-cartoon-main{width:112px;height:112px;font-size:67px}
+  .app .banner-cartoon-sticker{width:42px;height:42px;font-size:21px}
+  .app .orbit-a{width:165px;height:165px}.app .orbit-b{width:125px;height:125px}
+  .app .student-welcome{padding:17px 18px}
+  .app .student-welcome-art{display:none}
+  .app .student-welcome-copy h2{font-size:20px}
+  .app .student-welcome-actions{gap:7px}
+  .app .student-welcome-actions .primary-button,.app .welcome-secondary-action{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .app .student-hero-banner,.app .banner-orbit,.app .banner-cartoon-main,.app .banner-cartoon-sticker,.app .banner-confetti{animation:none!important}
+}
