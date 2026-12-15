@@ -4,8 +4,8 @@ import type { User } from "@supabase/supabase-js";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
-  Search, Bell, Download, ChevronRight, Sparkles, BookMarked, CalendarDays, Target,
-  Languages, Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound, MoreHorizontal
+  Search, Bell, Download, ChevronRight, Sparkles, BookMarked, Target,
+  Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound, MoreHorizontal
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
