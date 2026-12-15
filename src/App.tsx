@@ -998,7 +998,7 @@ export default function App() {
             {profile?.student_code && <article><span>Student ID</span><strong>{profile.student_code}</strong></article>}
           </div>
           <article className="profile-security-card"><div><strong>Account access</strong><p>Your learning activity and saved results are linked to this account.</p></div><button className="top-action-button" onClick={()=>void supabase?.auth.signOut()}><LogOut size={16}/> Sign out</button></article>
-        </section> : <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} />}
+        </section> : page === "community" ? <CommunityWorkspace user={user} profile={profile} showNotifications={communityNotificationsRequest} onSignIn={()=>{setAuthMode("signin");setAuthError(null);setShowAuth(true);}} /> : null}
       </div>
       <nav className="mobile-bottom-nav" aria-label="Primary navigation">{nav.filter(item => ["home","learn","practice","tutor","progress"].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page===id?"active":""} onClick={()=>{setPage(id);setMenu(false);}} aria-current={page===id?"page":undefined}><Icon size={19}/><span>{id==="practice"?"Practice":id==="progress"?"Progress":id==="learn"?"Learn":label}</span></button>)}</nav>
       <footer><span>© {new Date().getFullYear()} Darasani CBC</span><span>Created by Lyryk Technologies</span><span className={backendStatus==="connected"?"connection online":"connection"}>{backendStatus==="checking"?"Checking database…":backendStatus==="connected"?"Database connected":backendStatus==="error"?"Database connection error":"Preview mode — backend not configured"}</span></footer>
