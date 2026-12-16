@@ -1,0 +1,50 @@
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    # Four genuine database reads per day, spaced six hours apart.
+    - cron: "13 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: darasani-supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  database-heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    container:
+      image: postgres:17-alpine
+    steps:
+      - name: Check Supabase database activity
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: sh
+        run: |
+          set -eu
+
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "::error::Missing GitHub Actions secret SUPABASE_DB_URL."
+            exit 1
+          fi
+
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            echo "Checking Darasani Supabase database (attempt $attempt/3)..."
+            if psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -X -q -c "select current_timestamp;" >/dev/null; then
+              echo "Darasani Supabase database responded successfully."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              sleep 20
+            fi
+            attempt=$((attempt + 1))
+          done
+
+          echo "::error::Could not query the Darasani Supabase database after three attempts."
+          exit 1
