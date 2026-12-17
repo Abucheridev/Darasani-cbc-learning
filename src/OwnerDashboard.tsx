@@ -95,9 +95,6 @@ export default function OwnerDashboard({ fullName, onSignOut }: { fullName: stri
   };
 
 
-  const users = useMemo(() => (data?.recent_users ?? []).filter(row =>
-    [row.full_name, row.username, row.email, row.role, row.grade ? `Grade ${row.grade}` : ""].join(" ").toLowerCase().includes(filter.toLowerCase())
-  ), [data, filter]);
   const payments = useMemo(() => (data?.recent_payments ?? []).filter(row =>
     [row.full_name, row.email, row.transaction_reference, row.provider, row.status].join(" ").toLowerCase().includes(filter.toLowerCase())
   ), [data, filter]);
