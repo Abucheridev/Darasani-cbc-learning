@@ -15,10 +15,19 @@ export default function AdminPortal() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fullName, setFullName] = useState("Darasani Administrator");
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
 
   const verifyOwner = useCallback(async (activeSession: Session | null) => {
     if (!activeSession || !supabase) {
       setSession(null);
+      setChecking(false);
+      return;
+    }
+    if (!activeSession.user.email_confirmed_at) {
+      setSession(null);
+      setPendingVerificationEmail(activeSession.user.email ?? "");
+      setError("Verify your administrator email address before accessing the owner portal.");
+      await supabase.auth.signOut();
       setChecking(false);
       return;
     }
@@ -67,6 +76,7 @@ export default function AdminPortal() {
       password
     });
     if (signInError || !data.session) {
+      if (/email not confirmed|email.*confirm/i.test(signInError?.message ?? "")) setPendingVerificationEmail(email.trim());
       setError(signInError?.message || "Unable to sign in. Check your credentials.");
       setBusy(false);
       return;
@@ -98,6 +108,7 @@ export default function AdminPortal() {
         <h2>Sign in to Darasani</h2>
         <p>Use your private administrator account to continue.</p>
         {error && <div className="admin-login-error" role="alert">{error}</div>}
+        {pendingVerificationEmail && <button type="button" className="text-button" disabled={busy} onClick={async () => { if (!supabase) return; setBusy(true); const { error: resendError } = await supabase.auth.resend({ type: "signup", email: pendingVerificationEmail, options: { emailRedirectTo: window.location.origin } }); setBusy(false); setError(resendError?.message || "A new verification link has been sent. Check your inbox and spam folder."); }}>{busy ? "Sending…" : "Resend verification email"}</button>}
         <label htmlFor="admin-email">Administrator email</label>
         <input id="admin-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} placeholder="Enter your admin email" required/>
         <label htmlFor="admin-password">Password</label>
