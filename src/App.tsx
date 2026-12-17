@@ -352,7 +352,7 @@ function UserApp() {
           setAuthError("Your email is verified. Your teacher account is waiting for administrator approval before you can access the teacher workspace.");
           setProfile(null);
           setProfileLoading(false);
-          void client.auth.signOut();
+          void supabase?.auth.signOut();
           return;
         }
         if (data) {
