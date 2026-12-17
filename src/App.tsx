@@ -10,6 +10,8 @@ import {
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import ParentDashboard from "./ParentDashboard";
+import AdminPortal from "./AdminPortal";
+import PasswordReset from "./PasswordReset";
 import StudentParentRequests from "./StudentParentRequests";
 import CommunityWorkspace from "./CommunityWorkspace";
 
@@ -177,7 +179,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 ];
 
 
-export default function App() {
+function UserApp() {
   const isAppExperience = Capacitor.isNativePlatform() || (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches);
   const [page, setPage] = useState<Page>("home");
   const [homeBannerIndex, setHomeBannerIndex] = useState(0);
@@ -1091,4 +1093,15 @@ export default function App() {
       </section>
     </div>}
   </div>;
+}
+
+
+// The administration portal is a separate sign-in experience at /admin.
+// Student, teacher and parent authentication remains on the main application route.
+export default function App() {
+  if (typeof window !== "undefined" && window.location.pathname === "/reset-password") return <PasswordReset />;
+  if (typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/"))) {
+    return <AdminPortal />;
+  }
+  return <UserApp />;
 }
