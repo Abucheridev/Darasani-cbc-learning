@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, BookOpen, CreditCard, GraduationCap, LogOut, RefreshCw, ShieldCheck, Users, Wallet } from "lucide-react";
+import { Activity, Ban, BookOpen, CreditCard, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Trash2, UserCheck, Users, Wallet } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import "./OwnerDashboard.css";
 
@@ -8,6 +8,7 @@ type UserRow = { id: string; full_name: string | null; username: string | null; 
 type PaymentRow = { id: string; user_id: string; full_name: string | null; email: string | null; amount_kes: number; provider: string | null; transaction_reference: string | null; status: string; created_at: string };
 type SubscriptionRow = { id: string; user_id: string; full_name: string | null; email: string | null; status: string; starts_at: string | null; expires_at: string | null; created_at: string };
 type ActivityRow = { id: string; actor_id: string | null; action: string; target_type: string | null; target_id: string | null; details: Record<string, unknown> | null; created_at: string };
+type ManagedUser = UserRow & { last_sign_in_at: string | null; banned_until: string | null; email_confirmed: boolean };
 type DashboardData = {
   overview: Record<string, number>;
   recent_users: UserRow[];
@@ -33,6 +34,10 @@ export default function OwnerDashboard({ fullName, onSignOut }: { fullName: stri
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [userAction, setUserAction] = useState<string | null>(null);
+  const [userMessage, setUserMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) { setError("The database connection is not configured."); setLoading(false); return; }
@@ -48,6 +53,47 @@ export default function OwnerDashboard({ fullName, onSignOut }: { fullName: stri
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const loadManagedUsers = useCallback(async () => {
+    if (!supabase) return;
+    setUsersLoading(true);
+    setUserMessage(null);
+    const { data: result, error: requestError } = await supabase.functions.invoke("admin-user-management", { body: { action: "list", page: 1 } });
+    if (requestError || result?.error) {
+      setUserMessage(requestError?.message || result?.error || "Could not load accounts.");
+      setManagedUsers([]);
+    } else {
+      setManagedUsers((result?.users ?? []) as ManagedUser[]);
+    }
+    setUsersLoading(false);
+  }, []);
+
+  useEffect(() => {
+    if (tab === "users") void loadManagedUsers();
+  }, [tab, loadManagedUsers]);
+
+  const runUserAction = async (action: "suspend" | "unsuspend" | "reset_password" | "delete", user: ManagedUser) => {
+    const label = user.full_name || user.email || user.username || user.id;
+    if (action === "delete" && !window.confirm("Permanently delete " + label + "? This cannot be undone.")) return;
+    if (action === "delete" && !window.confirm("Final confirmation: permanently delete this account?")) return;
+    if (action === "suspend" && !window.confirm("Suspend " + label + " for 7 days?")) return;
+    if (action === "unsuspend" && !window.confirm("Restore sign-in access for " + label + "?")) return;
+    if (action === "reset_password" && !window.confirm("Send a password-reset email to " + (user.email || "this account") + "?")) return;
+    setUserAction(action + ":" + user.id);
+    setUserMessage(null);
+    const { data: result, error: requestError } = await supabase!.functions.invoke("admin-user-management", {
+      body: { action, userId: user.id, duration: "168h" }
+    });
+    if (requestError || result?.error) {
+      setUserMessage(requestError?.message || result?.error || "The account action failed.");
+    } else {
+      setUserMessage(action === "reset_password" ? "Password reset email requested for " + user.email + "." : action === "delete" ? "Account permanently deleted." : action === "suspend" ? "Account suspended for 7 days." : "Account access restored.");
+      await loadManagedUsers();
+      await load();
+    }
+    setUserAction(null);
+  };
+
 
   const users = useMemo(() => (data?.recent_users ?? []).filter(row =>
     [row.full_name, row.username, row.email, row.role, row.grade ? `Grade ${row.grade}` : ""].join(" ").toLowerCase().includes(filter.toLowerCase())
@@ -95,7 +141,7 @@ export default function OwnerDashboard({ fullName, onSignOut }: { fullName: stri
             <div className="owner-metric-list"><span>Learning areas <b>{number(overview.published_learning_areas)} published / {number(overview.learning_areas)} total</b></span><span>Topics <b>{number(overview.published_topics)} published / {number(overview.topics)} total</b></span><span>Questions <b>{number(overview.published_questions)} published / {number(overview.questions)} total</b></span><span>Student practice attempts <b>{number(overview.practice_attempts)}</b></span><span>Assessments <b>{number(overview.assessments)}</b></span><span>AI tutor usage records <b>{number(overview.ai_usage_records)}</b></span></div>
           </section>
         </>}
-        {tab === "users" && <section className="owner-panel"><div className="owner-panel-heading"><div><span className="owner-kicker">ACCOUNT DIRECTORY</span><h2>Latest registered users</h2></div><span>{number(overview.total_users)} total accounts</span></div><input className="owner-search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search name, email, username or role…"/><div className="owner-table-wrap"><table><thead><tr><th>Name</th><th>Email / username</th><th>Role</th><th>Grade</th><th>Registered</th></tr></thead><tbody>{users.map(row => <tr key={row.id}><td>{row.full_name || "—"}</td><td>{row.email || (row.username ? `@${row.username}` : "—")}</td><td><span className="owner-status">{row.role || "unknown"}</span></td><td>{row.grade ? `Grade ${row.grade}` : "—"}</td><td>{date(row.created_at)}</td></tr>)}{users.length === 0 && <tr><td colSpan={5}>No matching accounts.</td></tr>}</tbody></table></div><p className="owner-muted">Showing the 25 most recently registered accounts. Passwords and login credentials are never displayed.</p></section>}
+        {tab === "users" && <section className="owner-panel"><div className="owner-panel-heading"><div><span className="owner-kicker">ACCOUNT DIRECTORY</span><h2>Manage user accounts</h2></div><span>{number(overview.total_users)} total accounts</span></div><input className="owner-search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search name, email, username or role…"/>{userMessage && <div className="owner-action-message" role="status">{userMessage}</div>}{usersLoading ? <div className="owner-loading">Loading accounts…</div> : <div className="owner-table-wrap"><table><thead><tr><th>Name</th><th>Email / username</th><th>Role</th><th>Grade</th><th>Account status</th><th>Actions</th></tr></thead><tbody>{managedUsers.filter(row => [row.full_name,row.username,row.email,row.role,row.grade ? "Grade " + row.grade : ""].join(" ").toLowerCase().includes(filter.toLowerCase())).map(row => { const suspended = Boolean(row.banned_until && new Date(row.banned_until).getTime() > Date.now()); return <tr key={row.id}><td>{row.full_name || "—"}</td><td>{row.email || (row.username ? "@" + row.username : "—")}</td><td><span className="owner-status">{row.role || "unknown"}</span></td><td>{row.grade ? "Grade " + row.grade : "—"}</td><td><span className={"owner-status " + (suspended ? "failed" : "success")}>{suspended ? "Suspended until " + date(row.banned_until) : "Active"}</span></td><td><div className="owner-user-actions">{suspended ? <button disabled={userAction === "unsuspend:" + row.id} onClick={() => void runUserAction("unsuspend", row)}><UserCheck size={14}/> Restore</button> : <button disabled={userAction === "suspend:" + row.id} onClick={() => void runUserAction("suspend", row)}><Ban size={14}/> Suspend 7d</button>}<button disabled={!row.email || userAction === "reset_password:" + row.id} onClick={() => void runUserAction("reset_password", row)}><KeyRound size={14}/> Reset password</button><button className="danger" disabled={userAction === "delete:" + row.id} onClick={() => void runUserAction("delete", row)}><Trash2 size={14}/> Delete</button></div></td></tr>; })}{managedUsers.length === 0 && <tr><td colSpan={6}>No accounts loaded.</td></tr>}</tbody></table></div>}<p className="owner-muted">Account actions are restricted to the verified owner. Password resets send a recovery email; passwords are never displayed. Deletion is permanent and requires two confirmations.</p></section>}
         {tab === "payments" && <section className="owner-panel"><div className="owner-panel-heading"><div><span className="owner-kicker">FINANCIAL RECORDS</span><h2>Payment transactions</h2></div><strong>{kes(overview.revenue_kes)} confirmed revenue</strong></div><input className="owner-search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search user, reference, provider or status…"/><div className="owner-table-wrap"><table><thead><tr><th>User</th><th>Amount</th><th>Provider</th><th>Reference</th><th>Status</th><th>Date</th></tr></thead><tbody>{payments.map(row => <tr key={row.id}><td>{row.full_name || row.email || row.user_id}</td><td>{kes(row.amount_kes)}</td><td>{row.provider || "—"}</td><td>{row.transaction_reference || "—"}</td><td><span className={`owner-status ${row.status.toLowerCase()}`}>{row.status}</span></td><td>{date(row.created_at)}</td></tr>)}{payments.length === 0 && <tr><td colSpan={6}>No payment records found.</td></tr>}</tbody></table></div><p className="owner-muted">Revenue is calculated from successful, succeeded, completed or paid transactions only.</p></section>}
         {tab === "subscriptions" && <section className="owner-panel"><div className="owner-panel-heading"><div><span className="owner-kicker">ACCESS CONTROL</span><h2>Subscriptions</h2></div><span>{number(overview.active_subscriptions)} currently active</span></div><input className="owner-search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search user or status…"/><div className="owner-table-wrap"><table><thead><tr><th>User</th><th>Status</th><th>Starts</th><th>Expires</th><th>Created</th></tr></thead><tbody>{subscriptions.map(row => <tr key={row.id}><td>{row.full_name || row.email || row.user_id}</td><td><span className={`owner-status ${row.status.toLowerCase()}`}>{row.status}</span></td><td>{date(row.starts_at)}</td><td>{date(row.expires_at)}</td><td>{date(row.created_at)}</td></tr>)}{subscriptions.length === 0 && <tr><td colSpan={5}>No subscription records found.</td></tr>}</tbody></table></div></section>}
         {tab === "activity" && <section className="owner-panel"><div className="owner-panel-heading"><div><span className="owner-kicker">SECURITY AND ADMINISTRATION</span><h2>Audit log</h2></div><span>{number(data.recent_activity.length)} recent records</span></div><div className="owner-activity-list">{data.recent_activity.map(item => <article key={item.id}><span className="owner-activity-icon"><Activity size={17}/></span><div><strong>{item.action}</strong><p>{item.target_type || "System"}{item.target_id ? ` · ${item.target_id}` : ""}</p><small>{date(item.created_at)} · Actor: {item.actor_id || "System"}</small></div></article>)}{data.recent_activity.length === 0 && <p className="owner-muted">No audit events have been recorded yet.</p>}</div></section>}
