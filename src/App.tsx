@@ -346,6 +346,15 @@ function UserApp() {
     void supabase.from("profiles").select("id, full_name, username, role, grade, student_code")
       .eq("id", user.id).maybeSingle().then(({ data }) => {
         if (!mounted) return;
+        if (data?.role === "pending_teacher") {
+          setAuthAccountType("teacher");
+          setAuthMode("signin");
+          setAuthError("Your email is verified. Your teacher account is waiting for administrator approval before you can access the teacher workspace.");
+          setProfile(null);
+          setProfileLoading(false);
+          void client.auth.signOut();
+          return;
+        }
         if (data) {
           setProfile(data as StudentProfile);
           if (data.grade) setGrade("Grade " + data.grade);
