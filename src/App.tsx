@@ -440,7 +440,7 @@ function UserApp() {
       setAuthError("Use 3–30 letters, numbers, dots, underscores or hyphens for your username.");
       return;
     }
-    if (authAccountType !== "student" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity)) {
+    if (authAccountType !== "student" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
       setAuthError("Enter a valid email address.");
       return;
     }
