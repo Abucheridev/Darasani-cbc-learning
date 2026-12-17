@@ -11,6 +11,7 @@ import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import ParentDashboard from "./ParentDashboard";
 import AdminPortal from "./AdminPortal";
+import PasswordReset from "./PasswordReset";
 import StudentParentRequests from "./StudentParentRequests";
 import CommunityWorkspace from "./CommunityWorkspace";
 
@@ -1098,6 +1099,7 @@ function UserApp() {
 // The administration portal is a separate sign-in experience at /admin.
 // Student, teacher and parent authentication remains on the main application route.
 export default function App() {
+  if (typeof window !== "undefined" && window.location.pathname === "/reset-password") return <PasswordReset />;
   if (typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/"))) {
     return <AdminPortal />;
   }
