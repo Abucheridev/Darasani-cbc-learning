@@ -111,7 +111,7 @@ export default function OwnerDashboard({ fullName, onSignOut }: { fullName: stri
 
   return <div className="owner-shell">
     <aside className="owner-sidebar">
-      <div className="owner-brand"><span className="owner-brand-mark"><ShieldCheck size={22}/></span><div><strong>Darasani</strong><small>Owner Console</small></div></div>
+      <div className="owner-brand"><span className="owner-brand-mark"><BookOpen size={23}/></span><div><strong>Darasani <em>CBC</em></strong><small>Your Learning Companion</small></div></div>
       <div className="owner-access"><span className="owner-live-dot"/> SUPER ADMIN <small>Private owner access</small></div>
       <nav aria-label="Owner dashboard navigation">
         {tabs.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => { setTab(item.id); setFilter(""); }}><Icon size={18}/>{item.label}</button>; })}
@@ -119,7 +119,7 @@ export default function OwnerDashboard({ fullName, onSignOut }: { fullName: stri
       <div className="owner-sidebar-bottom"><span>{fullName}</span><small>Master administrator</small><button onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
     </aside>
     <main className="owner-main">
-      <header className="owner-topbar"><div><span className="owner-kicker">DARASANI CBC · PRIVATE ADMINISTRATION</span><h1>{tabs.find(item => item.id === tab)?.label}</h1><p>Monitor platform operations and account activity.</p></div><button className="owner-refresh" onClick={() => void load()} disabled={loading}><RefreshCw size={16} className={loading ? "owner-spin" : ""}/> Refresh data</button></header>
+      <header className="owner-topbar"><div><span className="owner-kicker">DARASANI CBC · OWNER ADMINISTRATION</span><h1>{tabs.find(item => item.id === tab)?.label}</h1><p>Monitor platform operations and account activity.</p></div><button className="owner-refresh" onClick={() => void load()} disabled={loading}><RefreshCw size={16} className={loading ? "owner-spin" : ""}/> Refresh data</button></header>
       {error && <div className="owner-error" role="alert"><strong>Dashboard data could not be loaded.</strong><span>{error}</span><button onClick={() => void load()}>Try again</button></div>}
       {loading && !data ? <div className="owner-loading">Loading secure owner dashboard…</div> : data && <>
         {tab === "overview" && <>
