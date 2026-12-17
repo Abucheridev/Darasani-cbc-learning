@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { LockKeyhole, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { LockKeyhole, ShieldCheck, Eye, EyeOff, BookOpen } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import OwnerDashboard from "./OwnerDashboard";
 import "./AdminPortal.css";
@@ -87,7 +87,7 @@ export default function AdminPortal() {
 
   return <main className="admin-login-page">
     <section className="admin-login-brand-panel">
-      <div className="admin-login-brand"><span><ShieldCheck size={26}/></span><div><strong>DARASANI</strong><small>ADMINISTRATION PORTAL</small></div></div>
+      <div className="admin-login-brand"><span className="darasani-logo-mark"><BookOpen size={27}/></span><div><strong>Darasani <em>CBC</em></strong><small>YOUR LEARNING COMPANION</small></div></div>
       <div className="admin-brand-message"><span className="admin-overline">PRIVATE CONTROL CENTRE</span><h1>One place to manage the entire Darasani platform.</h1><p>Secure access for the platform owner and authorized administrators only.</p></div>
       <div className="admin-brand-foot"><LockKeyhole size={15}/> Protected administrative environment</div>
     </section>
