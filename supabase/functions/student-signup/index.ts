@@ -44,6 +44,8 @@ Deno.serve(async (req: Request) => {
     const ipHash = await sha256(ip);
     const usernameHash = await sha256(username);
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { error: cleanupError } = await admin.from("student_signup_attempts").delete().lt("created_at", cutoff);
+    if (cleanupError) throw cleanupError;
 
     const [ipAttempts, usernameAttempts] = await Promise.all([
       admin.from("student_signup_attempts").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", cutoff),
