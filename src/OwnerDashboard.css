@@ -6,3 +6,61 @@
 .owner-user-actions button:disabled{opacity:.45;cursor:not-allowed}
 .owner-user-actions button.danger{border-color:#ef4444;color:#dc2626}
 .owner-user-actions button:hover:not(:disabled){background:rgba(148,163,184,.12)}
+
+/* Darasani CBC brand system — shared with the learner experience */
+.owner-shell{--owner-green:#17633c;--owner-green-dark:#104b2c;--owner-blue:#3978c5;--owner-yellow:#f6c453;--owner-purple:#8760c7;background:#f6f8f5;color:#17251d}
+.owner-sidebar{background:linear-gradient(180deg,#104b2c 0%,#17633c 72%,#164b42 100%)}
+.owner-brand-mark{background:linear-gradient(145deg,#f6c453,#f9dc91);color:#17633c;border-radius:15px;box-shadow:0 6px 16px rgba(4,36,20,.18)}
+.owner-brand strong{font-size:18px;letter-spacing:-.04em}
+.owner-brand strong em{font-style:normal;color:#f6c453}
+.owner-brand small{color:#d0e7d7;font-size:10px}
+.owner-access{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.16);color:#f8d979}
+.owner-access small{color:#d0e7d7}
+.owner-sidebar nav button.active,.owner-sidebar nav button:hover{background:rgba(255,255,255,.16);color:#fff}
+.owner-sidebar-bottom{border-color:rgba(255,255,255,.17)}
+.owner-sidebar-bottom small{color:#d0e7d7}
+.owner-sidebar-bottom button{color:#e4f1e7}
+.owner-main{background:#f6f8f5}
+.owner-kicker{color:#398052}
+.owner-topbar h1{color:#173d29}
+.owner-refresh{border-color:#dce8df;color:#17633c}
+.owner-refresh:hover{background:#edf5ef}
+.owner-stat-card>span{background:#e9f4eb;color:#17633c}
+.owner-stat-card:nth-child(2)>span{background:#fff3d8;color:#bd821c}
+.owner-stat-card:nth-child(3)>span{background:#e8f0ff;color:#3978c5}
+.owner-stat-card:nth-child(4)>span{background:#f0eaff;color:#8760c7}
+.owner-stat-card,.owner-panel{border-color:#e3ebe4;box-shadow:0 7px 22px rgba(24,72,40,.045)}
+.owner-panel-heading button{color:#17633c}
+.owner-breakdown div{background:#f0f6f1}
+.owner-metric-list b{color:#17633c}
+.owner-search:focus{border-color:#398052;box-shadow:0 0 0 3px #e3f1e7}
+.owner-activity-icon{background:#e9f4eb;color:#17633c}
+.owner-status.successful,.owner-status.succeeded,.owner-status.completed,.owner-status.paid,.owner-status.active{background:#e6f7ef;color:#17633c}
+.owner-user-actions button.danger{border-color:#e35b52;color:#c83e35}
+@media(max-width:720px){.owner-sidebar{background:linear-gradient(120deg,#104b2c,#17633c 70%,#245b78)}}
+
+
+/* Focused navigation: desktop sidebar, mobile slide-out menu */
+.owner-topbar-title{display:flex;align-items:center;gap:12px;min-width:0}
+.owner-menu-toggle{display:none;width:42px;height:42px;flex:none;align-items:center;justify-content:center;border:1px solid #dce8df;border-radius:10px;background:#fff;color:#17633c;cursor:pointer}
+.owner-menu-backdrop{display:none}
+@media(max-width:720px){
+  .owner-menu-toggle{display:flex}
+  .owner-topbar{flex-direction:row;align-items:center;justify-content:space-between}
+  .owner-topbar-title{align-items:flex-start}
+  .owner-topbar-title>div{min-width:0}
+  .owner-topbar h1{font-size:23px}
+  .owner-sidebar{
+    position:fixed;inset:0 auto 0 0;width:min(300px,84vw);height:100dvh;min-height:0;
+    z-index:1002;padding:20px 16px 14px;overflow-y:auto;
+    transform:translateX(-105%);transition:transform .22s ease;
+    box-shadow:0 18px 50px rgba(8,35,20,.24)
+  }
+  .owner-sidebar.owner-sidebar-open{transform:translateX(0)}
+  .owner-sidebar nav{display:grid;overflow:visible;gap:5px;padding:8px 0}
+  .owner-sidebar nav button{width:100%;min-height:46px;white-space:normal;font-size:14px;padding:12px 13px}
+  .owner-sidebar-bottom{display:block;margin-top:auto}
+  .owner-menu-backdrop{display:block;position:fixed;inset:0;z-index:1001;border:0;background:rgba(9,25,17,.48)}
+  .owner-main{padding:18px 14px 20px}
+}
+@media(prefers-reduced-motion:reduce){.owner-sidebar{transition:none}}
