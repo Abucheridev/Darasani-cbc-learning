@@ -10,7 +10,7 @@ import {
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
 import ParentDashboard from "./ParentDashboard";
-import OwnerDashboard from "./OwnerDashboard";
+import AdminPortal from "./AdminPortal";
 import StudentParentRequests from "./StudentParentRequests";
 import CommunityWorkspace from "./CommunityWorkspace";
 
@@ -178,7 +178,7 @@ const nav: { id: Page; label: string; icon: typeof BookOpen }[] = [
 ];
 
 
-export default function App() {
+function UserApp() {
   const isAppExperience = Capacitor.isNativePlatform() || (typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches);
   const [page, setPage] = useState<Page>("home");
   const [homeBannerIndex, setHomeBannerIndex] = useState(0);
@@ -222,7 +222,6 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [ownerAccess, setOwnerAccess] = useState<boolean | null>(null);
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [authAccountType, setAuthAccountType] = useState<"student" | "parent" | "teacher">("student");
@@ -352,21 +351,6 @@ export default function App() {
         setProfileLoading(false);
       });
     return () => { mounted = false; };
-  }, [user]);
-
-  useEffect(() => {
-    let active = true;
-    if (!user || !supabase) {
-      setOwnerAccess(false);
-      return () => { active = false; };
-    }
-    setOwnerAccess(null);
-    void supabase.rpc("darasani_owner_dashboard").then(({ data, error }) => {
-      if (!active) return;
-      const authorized = !error && Boolean(data && typeof data === "object" && "overview" in data);
-      setOwnerAccess(authorized);
-    });
-    return () => { active = false; };
   }, [user]);
 
   useEffect(() => {
@@ -752,12 +736,6 @@ export default function App() {
   if (user && profileLoading) {
     return <div className="app"><div className="teacher-loading">Loading your Darasani CBC account…</div></div>;
   }
-  if (user && ownerAccess === null) {
-    return <div className="app"><div className="teacher-loading">Verifying secure Darasani owner access…</div></div>;
-  }
-  if (user && ownerAccess) {
-    return <OwnerDashboard fullName={profile?.full_name || user.email || "Owner"} onSignOut={() => { void supabase?.auth.signOut(); }} />;
-  }
   if (user && profile?.role === "parent") {
     return <ParentDashboard fullName={profile.full_name || user.email || "Parent"} user={user} profile={profile} onSignOut={() => { void supabase?.auth.signOut(); }} />;
   }
@@ -1114,4 +1092,14 @@ export default function App() {
       </section>
     </div>}
   </div>;
+}
+
+
+// The administration portal is a separate sign-in experience at /admin.
+// Student, teacher and parent authentication remains on the main application route.
+export default function App() {
+  if (typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/"))) {
+    return <AdminPortal />;
+  }
+  return <UserApp />;
 }
