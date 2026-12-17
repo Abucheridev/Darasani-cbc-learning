@@ -233,6 +233,7 @@ function UserApp() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
   const [progressRows, setProgressRows] = useState<PracticeProgress[]>([]);
   const [progressLoading, setProgressLoading] = useState(false);
   const [progressError, setProgressError] = useState<string | null>(null);
@@ -405,6 +406,22 @@ function UserApp() {
     return () => { active = false; };
   }, [sessionFinished, user, sessionSaved, practiceSubjectId, practiceTopicId, practiceMode, score, sessionQuestions, sessionStartedAt, grade]);
 
+  const resendVerificationEmail = async () => {
+    const client = supabase;
+    const email = pendingVerificationEmail || (authAccountType === "student" ? "" : authUsername.trim().toLowerCase());
+    if (!client || !email) return;
+    setAuthBusy(true);
+    setAuthError(null);
+    const { error } = await client.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: window.location.origin }
+    });
+    setAuthBusy(false);
+    if (error) setAuthError(error.message);
+    else setAuthMessage("A new verification link has been sent. Check your inbox and spam folder.");
+  };
+
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const client = supabase;
@@ -414,52 +431,82 @@ function UserApp() {
       setAuthError("Use 3–30 letters, numbers, dots, underscores or hyphens for your username.");
       return;
     }
-    if (authAccountType !== "student" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
+    if (authAccountType !== "student" && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity)) {
       setAuthError("Enter a valid email address.");
       return;
     }
     setAuthBusy(true);
     setAuthError(null);
     setAuthMessage(null);
+    setPendingVerificationEmail("");
     const email = authAccountType === "student" ? identity + "@students.darasani.invalid" : identity;
+
+    if (authMode === "signup" && authAccountType === "student") {
+      const { data, error } = await client.functions.invoke("student-signup", {
+        body: { username: identity, password: authPassword, full_name: authFullName.trim(), grade: Number(authGrade) }
+      });
+      setAuthBusy(false);
+      if (error || !data?.success) {
+        setAuthError(typeof data?.error === "string" ? data.error : error?.message || "Student registration failed. Please try again.");
+        return;
+      }
+      setAuthMode("signin");
+      setAuthPassword("");
+      setAuthMessage("Your student account has been created. You can now sign in with your username and password. Student usernames do not require email verification.");
+      return;
+    }
+
     const result = authMode === "signin"
       ? await client.auth.signInWithPassword({ email, password: authPassword })
-      : await client.auth.signUp({ email, password: authPassword, options: { data: {
-          account_type: authAccountType,
-          ...(authAccountType === "student" ? { username: identity, grade: Number(authGrade) } : {}),
-          full_name: authFullName.trim()
-        } } });
+      : await client.auth.signUp({ email, password: authPassword, options: {
+          emailRedirectTo: window.location.origin,
+          data: { account_type: authAccountType, full_name: authFullName.trim() }
+        } });
     setAuthBusy(false);
-    if (result.error) { setAuthError(result.error.message); return; }
+    if (result.error) {
+      if (authMode === "signin" && authAccountType !== "student" && /email not confirmed|email.*confirm/i.test(result.error.message)) {
+        setPendingVerificationEmail(email);
+        setAuthMessage("Verify your email address before signing in. You can request another verification link below.");
+      }
+      setAuthError(result.error.message);
+      return;
+    }
+    if (authMode === "signup" && authAccountType !== "student") {
+      if (result.data.session) await client.auth.signOut();
+      setPendingVerificationEmail(email);
+      setAuthMode("signin");
+      setAuthPassword("");
+      setAuthMessage("Registration received. We have sent a verification link to " + email + ". Open that email and verify your address before signing in.");
+      return;
+    }
     if (result.data.session) {
+      if (authAccountType !== "student" && !result.data.session.user.email_confirmed_at) {
+        await client.auth.signOut();
+        setPendingVerificationEmail(email);
+        setAuthMessage("Please verify your email address before accessing Darasani CBC.");
+        setAuthMode("signin");
+        setAuthPassword("");
+        return;
+      }
       const { data: account } = await client.from("profiles")
         .select("role").eq("id", result.data.session.user.id).maybeSingle();
-      const expectedRole = authMode === "signup" && authAccountType === "teacher" ? "pending_teacher" : authAccountType;
+      const expectedRole = authAccountType;
       if (account?.role !== expectedRole) {
         await client.auth.signOut();
         setAuthError(authAccountType === "teacher"
           ? "This account is not approved as a teacher account yet. Please wait for Darasani CBC administrator approval."
-          : authAccountType === "parent"
-            ? "This sign-in is not a parent account. Please use your parent email address."
-            : "This sign-in is not a student account. Please use a student username.");
-        return;
-      }
-      if (authMode === "signup" && authAccountType === "teacher") {
-        await client.auth.signOut();
-        setAuthMessage("Your teacher registration has been submitted. Your account must be approved by a Darasani CBC administrator before you can sign in.");
-        setAuthMode("signin");
-        setAuthPassword("");
+          : "This sign-in is not a parent account. Please use your parent email address.");
         return;
       }
       setShowAuth(false);
       setAuthPassword("");
       setAuthMessage(null);
+      setPendingVerificationEmail("");
     } else {
-      setAuthMessage(authAccountType === "teacher"
-        ? "Your teacher registration has been submitted. Check your email for confirmation if requested. An administrator must approve your account before you can sign in."
-        : authAccountType === "parent"
-          ? "Your parent account was created. Check your email for confirmation if requested, then sign in to connect your child."
-          : "Your account was created, but sign-in is waiting for confirmation. Username-only accounts require email confirmation to be disabled in Supabase Auth settings.");
+      setAuthMessage("Your account was created. Please check your email for the verification link before signing in.");
+      setPendingVerificationEmail(email);
+      setAuthMode("signin");
+      setAuthPassword("");
     }
   };
 
@@ -795,6 +842,7 @@ function UserApp() {
             <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /></label>
             {authError && <p className="auth-error" role="alert">{authError}</p>}
             {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
+          {pendingVerificationEmail && <button className="text-button" type="button" onClick={() => void resendVerificationEmail()} disabled={authBusy}>{authBusy ? "Sending…" : "Resend verification email"}</button>}
             <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
           </form>
           <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : authAccountType === "parent" ? "New parent?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
