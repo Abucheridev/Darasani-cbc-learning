@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import {
   BookOpen, GraduationCap, Users, Brain, ClipboardCheck, Trophy, Menu, X,
   Search, Bell, Download, ChevronRight, Sparkles, BookMarked, Target,
-  Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound, MoreHorizontal
+  Moon, Sun, Award, LogOut, RefreshCw, Share2, Smartphone, UserRound, MoreHorizontal, Eye, EyeOff
 } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import TeacherDashboard from "./TeacherDashboard";
@@ -229,6 +229,7 @@ function UserApp() {
   const [authUsername, setAuthUsername] = useState("");
   const [authFullName, setAuthFullName] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [authGrade, setAuthGrade] = useState("6");
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -848,7 +849,7 @@ function UserApp() {
             <label>{authAccountType === "student" ? "Student username" : authAccountType === "parent" ? "Parent email" : "Teacher email"}
               <input type={authAccountType === "student" ? "text" : "email"} value={authUsername} onChange={e => setAuthUsername(e.target.value)} required autoComplete={authAccountType === "student" ? "username" : "email"} placeholder={authAccountType === "student" ? "Enter your username" : "Enter your email address"} minLength={authAccountType === "student" ? 3 : undefined} maxLength={authAccountType === "student" ? 30 : undefined} />
             </label>
-            <label>Password<input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /></label>
+            <label>Password<div className="auth-password-field"><input type={showAuthPassword ? "text" : "password"} value={authPassword} onChange={e => setAuthPassword(e.target.value)} required autoComplete={authMode === "signin" ? "current-password" : "new-password"} minLength={6} placeholder="At least 6 characters" /><button type="button" className="auth-password-toggle" onClick={() => setShowAuthPassword(value => !value)} aria-label={showAuthPassword ? "Hide password" : "Show password"} title={showAuthPassword ? "Hide password" : "Show password"}>{showAuthPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div></label>
             {authError && <p className="auth-error" role="alert">{authError}</p>}
             {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           {pendingVerificationEmail && <button className="text-button" type="button" onClick={() => void resendVerificationEmail()} disabled={authBusy}>{authBusy ? "Sending…" : "Resend verification email"}</button>}
@@ -1140,7 +1141,7 @@ function UserApp() {
             <label>Grade<select value={authGrade} onChange={e=>setAuthGrade(e.target.value)}><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option></select></label>
           </>}
           <label>{authAccountType==="teacher"?"Teacher email":"Username"}<input type={authAccountType==="teacher"?"email":"text"} value={authUsername} onChange={e=>setAuthUsername(e.target.value)} required autoComplete={authAccountType==="teacher"?"email":"username"} placeholder={authAccountType==="teacher"?"Enter your teacher email":"Enter your username"} minLength={authAccountType==="teacher"?undefined:3} maxLength={authAccountType==="teacher"?undefined:30}/></label>
-          <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required autoComplete={authMode==="signin"?"current-password":"new-password"} minLength={6} placeholder="At least 6 characters"/></label>
+          <label>Password<div className="auth-password-field"><input type={showAuthPassword?"text":"password"} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} required autoComplete={authMode==="signin"?"current-password":"new-password"} minLength={6} placeholder="At least 6 characters"/><button type="button" className="auth-password-toggle" onClick={()=>setShowAuthPassword(value=>!value)} aria-label={showAuthPassword?"Hide password":"Show password"} title={showAuthPassword?"Hide password":"Show password"}>{showAuthPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></label>
           {authError && <p className="auth-error" role="alert">{authError}</p>}
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signin"?"Sign in":"Create account"} <ChevronRight size={16}/></button>
