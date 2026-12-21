@@ -855,6 +855,7 @@ function UserApp() {
           {pendingVerificationEmail && <button className="text-button" type="button" onClick={() => void resendVerificationEmail()} disabled={authBusy}>{authBusy ? "Sending…" : "Resend verification email"}</button>}
             <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={16} /></button>
           </form>
+          {authMode === "signin" && <a className="download-button auth-gate-download" href={APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer"><Download size={17}/> Download Darasani Android app</a>}
           <p className="auth-switch">{authMode === "signin" ? (authAccountType === "teacher" ? "New teacher?" : authAccountType === "parent" ? "New parent?" : "New to Darasani CBC?") : "Already registered?"} <button className="text-button" type="button" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(null); setAuthMessage(null); }}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
           <p className="auth-gate-note">🔒 Learner accounts and progress stay private.</p>
         </main>

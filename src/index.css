@@ -103,7 +103,7 @@
 .auth-dialog form .primary-button{width:100%;justify-content:center;margin-top:4px}
 .auth-error{color:#a33b32!important;background:#fff0ee;border-radius:8px;padding:10px;margin:0!important}
 .auth-message{color:#276a40!important;background:#edf7ef;border-radius:8px;padding:10px;margin:0!important}
-.auth-switch{margin:18px 0 0!important;text-align:center}
+.auth-gate-download{display:flex;width:100%;min-height:46px;margin-top:14px;white-space:normal;text-align:center}.auth-switch{margin:18px 0 0!important;text-align:center}
 .auth-switch .text-button{font-weight:700}
 .dark .progress-stats>div,.dark .progress-achievements>div,.dark .progress-history,.dark .auth-dialog{background:#1d2a22;border-color:#34463a;color:#e5eee7}
 .dark .progress-history article{border-color:#34463a}
