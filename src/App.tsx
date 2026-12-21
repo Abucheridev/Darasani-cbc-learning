@@ -1146,6 +1146,7 @@ function UserApp() {
           {authMessage && <p className="auth-message" role="status">{authMessage}</p>}
           <button className="primary-button" type="submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="signin"?"Sign in":"Create account"} <ChevronRight size={16}/></button>
         </form>
+        {authMode === "signin" && <a className="download-button auth-download" href={APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer"><Download size={17}/> Download Darasani Android app</a>}
         {authAccountType==="student" && <p className="auth-switch">{authMode==="signin"?"New to Darasani CBC?":"Already registered?"} <button className="text-button" onClick={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthError(null);setAuthMessage(null);}}>{authMode==="signin"?"Create an account":"Sign in"}</button></p>}
         <p className="auth-switch">{authAccountType==="teacher"?"Are you a student?":"Are you a teacher?"} <button className="text-button" onClick={()=>{setAuthAccountType(authAccountType==="student"?"teacher":"student");setAuthMode("signin");setAuthUsername("");setAuthPassword("");setAuthError(null);setAuthMessage(null);}}>{authAccountType==="student"?"Teacher sign in":"Student sign in"}</button></p>
       </section>
