@@ -113,7 +113,7 @@ function renderLessonContent(content: string) {
   });
 }
 
-const APP_VERSION = __APP_VERSION__;
+const APP_VERSION = import.meta.env.VITE_APP_VERSION || __APP_VERSION__;
 const APK_DOWNLOAD_URL = "https://github.com/Abucheridev/Darasani-cbc-learning/releases/latest/download/Darasani-CBC.apk";
 
 function isNewerVersion(latest: string, current: string) {
@@ -154,7 +154,7 @@ async function fetchLatestAppVersion() {
       if (!response.ok) throw new Error(`Version check failed (HTTP ${response.status}).`);
       const data = await response.json() as Record<string, unknown>;
       const version = endpoint.readVersion(data);
-      if (!/^\d+\.\d+\.\d+([+-][0-9A-Za-z.-]+)?$/.test(version)) {
+      if (!/^\d+\.\d+\.\d+(?:\.\d+)?([+-][0-9A-Za-z.-]+)?$/.test(version)) {
         throw new Error("The published app version is missing or invalid.");
       }
       return version;
